@@ -49,7 +49,7 @@
   "dependencies": {
     "@eleventy-plugin-themer/core": "^0.5.1",
     "beasties": "^0.5.4",
-    "glob": "^13.0.6",
+    "glob": "^15.0.0",
     "purgecss": "^8.0.0",
     "html-minifier-terser": "^7.2.0",
     "node-html-parser": "^9.0.4"
