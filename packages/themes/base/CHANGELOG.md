@@ -1,5 +1,11 @@
 # @eleventy-plugin-themer/theme-base
 
+## 0.5.3
+
+### Patch Changes
+
+- [#127](https://github.com/artislismanis/eleventy-plugin-themer/pull/127) [`3e6b60a`](https://github.com/artislismanis/eleventy-plugin-themer/commit/3e6b60acfa0bcc60d07e5d5e219ce0f7a706989f) Thanks [@artislismanis](https://github.com/artislismanis)! - Pages built with `criticalCSS` now paint in the right theme from the first frame. `build-vite` keeps the `data-theme` rules in the inlined CSS, and `theme-base` sets `data-theme` from an inline script in the `<head>`. A site or theme with its own `base.njk` must add that early script itself.
+
 ## 0.5.2
 
 ### Patch Changes
