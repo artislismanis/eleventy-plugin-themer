@@ -2,6 +2,7 @@ import path from 'path';
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+import { runOptimizations } from '../utils/plugin-orchestrator.mjs';
 import { createThemeViteConfig } from '../theme-config.mjs';
 
 vi.mock('@eleventy-plugin-themer/core/internal/api', () => ({
@@ -155,6 +156,75 @@ describe('createThemeViteConfig', () => {
         (p) => p?.name === 'eleventy-themes-optimization',
       );
       expect(hasOptimizationPlugin).toBe(true);
+    });
+  });
+
+  describe('mergeThemeBuildHints — option precedence', () => {
+    async function mergedOptions(build, optimizations) {
+      let capturedConfig;
+      deepMergeViteConfig.mockImplementation((base) => {
+        capturedConfig = base;
+        return base;
+      });
+      createThemeViteConfig({ name: 'test-theme', build }, { ...baseOptions, optimizations });
+      const plugin = capturedConfig.plugins.find((p) => p?.name === 'eleventy-themes-optimization');
+      plugin.configResolved({ build: { outDir: 'out' } });
+      await plugin.closeBundle();
+      return vi.mocked(runOptimizations).mock.calls[0][0];
+    }
+
+    it('site value wins over theme value for the same plain option', async () => {
+      const result = await mergedOptions(
+        { purgeCSS: { rejected: false } },
+        { purgeCSS: { rejected: true } },
+      );
+      expect(result.purgeCSS.rejected).toBe(true);
+    });
+
+    it('keeps an option that only the theme sets when neither side has a safelist', async () => {
+      const result = await mergedOptions(
+        { purgeCSS: { variables: true } },
+        { purgeCSS: { rejected: true } },
+      );
+      expect(result.purgeCSS).toEqual({ variables: true, rejected: true });
+    });
+
+    it('keeps other theme options when the theme has a safelist and the site has none', async () => {
+      const result = await mergedOptions(
+        { purgeCSS: { safelist: { standard: ['a'] }, variables: true } },
+        { purgeCSS: { rejected: true } },
+      );
+      expect(result.purgeCSS.variables).toBe(true);
+      expect(result.purgeCSS.safelist.standard).toEqual(['a']);
+    });
+
+    it('site value wins for a plain option when the theme has a safelist', async () => {
+      const result = await mergedOptions(
+        { purgeCSS: { safelist: { standard: ['a'] }, variables: false } },
+        { purgeCSS: { variables: true } },
+      );
+      expect(result.purgeCSS.variables).toBe(true);
+    });
+
+    it('keeps other theme options when only the site has a safelist', async () => {
+      const result = await mergedOptions(
+        { purgeCSS: { variables: true } },
+        { purgeCSS: { safelist: { standard: ['b'] } } },
+      );
+      expect(result.purgeCSS.variables).toBe(true);
+      expect(result.purgeCSS.safelist.standard).toEqual(['b']);
+    });
+
+    it('joins safelist lists with theme entries first and no repeats', async () => {
+      const result = await mergedOptions(
+        { purgeCSS: { safelist: { standard: ['a', 'b'], deep: ['d'] } } },
+        { purgeCSS: { safelist: { standard: ['b', 'c'], greedy: ['g'] } } },
+      );
+      expect(result.purgeCSS.safelist).toEqual({
+        standard: ['a', 'b', 'c'],
+        deep: ['d'],
+        greedy: ['g'],
+      });
     });
   });
 });
