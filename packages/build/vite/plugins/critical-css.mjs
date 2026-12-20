@@ -9,8 +9,17 @@ import { GLOB_PATTERNS } from '../utils/constants.mjs';
 // dark-scheme bridge: no tag, class or id to match. See docs for why this is a default.
 const DATA_THEME_RULE = /data-theme/;
 
+// `allowRulePatterns` come from JSON (theme.json), which cannot hold a RegExp.
+function toRegExp(pattern) {
+  try {
+    return new RegExp(pattern);
+  } catch (cause) {
+    throw new Error(`Invalid criticalCSS allowRulePatterns entry: ${pattern}`, { cause });
+  }
+}
+
 export async function generateCriticalCSS(outputDir, options = {}) {
-  const { allowRules = [], ...beastiesOptions } = options;
+  const { allowRules = [], allowRulePatterns = [], ...beastiesOptions } = options;
   // beasties is the maintained drop-in fork of the deprecated `critters`.
   // pruneSource stays off: Beasties under-detects some rules (`:root` custom-prop
   // bridges, id/element/`:has()` selectors) and would delete them from the linked
@@ -24,7 +33,7 @@ export async function generateCriticalCSS(outputDir, options = {}) {
     compress: true,
     logLevel: 'warn',
     ...beastiesOptions,
-    allowRules: [DATA_THEME_RULE, ...allowRules],
+    allowRules: [DATA_THEME_RULE, ...allowRulePatterns.map(toRegExp), ...allowRules],
   });
 
   return processFiles({

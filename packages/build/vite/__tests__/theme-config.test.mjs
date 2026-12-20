@@ -157,4 +157,39 @@ describe('createThemeViteConfig', () => {
       expect(hasOptimizationPlugin).toBe(true);
     });
   });
+
+  describe('mergeThemeBuildHints, criticalCSS allowRulePatterns', () => {
+    async function mergedOptimizations(optimizations, themeBuild) {
+      const { runOptimizations } = await import('../utils/plugin-orchestrator.mjs');
+      let config;
+      deepMergeViteConfig.mockImplementation((base) => {
+        config = base;
+        return base;
+      });
+      createThemeViteConfig(
+        { name: 'test-theme', build: themeBuild },
+        { ...baseOptions, optimizations },
+      );
+      const plugin = config.plugins.find((p) => p?.name === 'eleventy-themes-optimization');
+      plugin.configResolved({ build: { outDir: '/out' } });
+      await plugin.closeBundle();
+      return runOptimizations.mock.calls.at(-1)[0];
+    }
+
+    const themeBuild = { criticalCSS: { allowRulePatterns: ['^:where'] } };
+
+    it('gives the theme patterns to a site that turns criticalCSS on', async () => {
+      const merged = await mergedOptimizations({ criticalCSS: true }, themeBuild);
+      expect(merged.criticalCSS.allowRulePatterns).toEqual(['^:where']);
+    });
+
+    it('keeps the theme patterns first and adds the site patterns', async () => {
+      const merged = await mergedOptimizations(
+        { criticalCSS: { allowRulePatterns: ['^:is', '^:where'], allowRules: ['.x'] } },
+        themeBuild,
+      );
+      expect(merged.criticalCSS.allowRulePatterns).toEqual(['^:where', '^:is']);
+      expect(merged.criticalCSS.allowRules).toEqual(['.x']);
+    });
+  });
 });

@@ -79,7 +79,7 @@ export default {
   },
   colors: {
     // Grayscale theme with a single reddish-plum accent. Links are grayscale and
-    // light up to the accent on hover (linkHover defaults to the accent).
+    // light up on hover (light linkHover is the accent, dark linkHover is a lighter shade).
     light: {
       background: '#ffffff',
       primary: '#1a1a1a',
@@ -95,7 +95,7 @@ export default {
       accent: '#9b3b54',
       text: '#e5e5e5',
       link: '#fafafa',
-      linkHover: '#9b3b54',
+      linkHover: '#be8090',
       linkVisited: '#a3a3a3',
     },
   },

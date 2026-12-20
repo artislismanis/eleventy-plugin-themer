@@ -64,7 +64,14 @@ function mergeThemeBuildHints(optimizations, themeBuild) {
           },
         };
       } else {
-        merged[pluginName] = { ...merged[pluginName], ...themeConfig };
+        const user = merged[pluginName];
+        merged[pluginName] = { ...user, ...themeConfig };
+        if (themeConfig.allowRulePatterns) {
+          merged[pluginName].allowRulePatterns = mergeStringArrays(
+            themeConfig.allowRulePatterns,
+            user.allowRulePatterns,
+          );
+        }
       }
     }
   }
