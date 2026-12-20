@@ -170,12 +170,12 @@ The `socialUrl()` filter validates URL protocols via the `safeUrl` allowlist (on
 
 ### Configuration Merging
 
-Theme defaults always come **first** in array merges; user values **append** (deduped). This rule applies to:
+Theme defaults always come **first** in the `safelist` lists and in the PostCSS plugin list; user values **append** (deduped). This rule applies to:
 
 - `mergeThemeBuildHints` in `packages/build/vite/theme-config.mjs` — merges `theme.json#build` (e.g. PurgeCSS safelist) with the consumer's `optimizations` config. Safelist arrays use `mergeStringArrays()` from `packages/build/vite/utils/merge-arrays.mjs` so theme entries can never be silently shadowed by a user typo, and greedy patterns relied on by the theme stay at the head of the array.
 - `createPostcssConfig` in `packages/build/vite/postcss.mjs` — theme-declared PostCSS plugins (from `theme.json#build.postcss.plugins`) come first, user plugins append.
 
-For object merges (non-arrays), user values **win** (last spread). For deep-merge configs (`deepMergeConfig`, `deepMergeViteConfig`), see the dedicated guards section below.
+Every other option, including lists outside `safelist`, is a plain value: user values **win** (last spread) and theme-only options pass through. For deep-merge configs (`deepMergeConfig`, `deepMergeViteConfig`), see the dedicated guards section below.
 
 ### Vite Config Deep Merge
 
