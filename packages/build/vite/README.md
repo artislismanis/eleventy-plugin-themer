@@ -80,7 +80,7 @@ Eleventy plugin that wraps `@11ty/eleventy-plugin-vite` with theme-aware configu
 - `viteOptions` (Object) - Additional Vite options to merge with theme defaults
 - `optimizations` (Object) - Production optimization toggles:
   - `purgeCSS` (boolean | Object) - Remove unused CSS
-  - `criticalCSS` (boolean | Object) - Inline critical CSS
+  - `criticalCSS` (boolean | Object) - Inline critical CSS. Rules that match `data-theme` are always kept. An `allowRules` array you pass adds to that default
   - `minifyHTML` (boolean | Object) - Minify HTML output
   - `validateLinks` (boolean | Object) - Validate internal links
   - `preserveNonHtml` (Object) - Preserve non-HTML files. Provide `{ extensions: ['xml', 'txt'] }`

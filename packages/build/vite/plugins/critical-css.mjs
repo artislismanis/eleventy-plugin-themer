@@ -5,7 +5,12 @@ import Beasties from 'beasties';
 import { processFiles } from '../utils/file-processor.mjs';
 import { GLOB_PATTERNS } from '../utils/constants.mjs';
 
+// Beasties drops `:root[data-theme='dark']` and the `:root:not([data-theme='light'])`
+// dark-scheme bridge: no tag, class or id to match. See docs for why this is a default.
+const DATA_THEME_RULE = /data-theme/;
+
 export async function generateCriticalCSS(outputDir, options = {}) {
+  const { allowRules = [], ...beastiesOptions } = options;
   // beasties is the maintained drop-in fork of the deprecated `critters`.
   // pruneSource stays off: Beasties under-detects some rules (`:root` custom-prop
   // bridges, id/element/`:has()` selectors) and would delete them from the linked
@@ -18,7 +23,8 @@ export async function generateCriticalCSS(outputDir, options = {}) {
     mergeStylesheets: true,
     compress: true,
     logLevel: 'warn',
-    ...options,
+    ...beastiesOptions,
+    allowRules: [DATA_THEME_RULE, ...allowRules],
   });
 
   return processFiles({

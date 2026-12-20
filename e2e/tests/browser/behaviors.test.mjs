@@ -54,6 +54,64 @@ suite('browser runtime behaviors', () => {
     }
   });
 
+  describe('early theme script', () => {
+    async function themeBeforeMainJs({ stored, defaultTheme, blockStorage }) {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.route('**/main.js*', (r) => r.abort());
+      await page.addInitScript(
+        ({ stored, defaultTheme, blockStorage }) => {
+          if (blockStorage) {
+            Object.defineProperty(window, 'localStorage', {
+              get() {
+                throw new DOMException('blocked', 'SecurityError');
+              },
+            });
+          } else if (stored) localStorage.setItem('theme', stored);
+          document.addEventListener('DOMContentLoaded', () => {
+            if (defaultTheme) document.documentElement.dataset.defaultTheme = defaultTheme;
+          });
+        },
+        { stored, defaultTheme, blockStorage },
+      );
+      await page.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded' });
+      const theme = await page.getAttribute('html', 'data-theme');
+      await context.close();
+      return { theme, errors };
+    }
+
+    it('applies the stored choice with main.js blocked', async () => {
+      expect((await themeBeforeMainJs({ stored: 'dark' })).theme).toBe('dark');
+    });
+
+    it('applies the default theme when nothing is stored', async () => {
+      expect((await themeBeforeMainJs({})).theme).toBe('light');
+    });
+
+    it('sets nothing for auto with nothing stored', async () => {
+      const page = await browser.newPage();
+      await page.route('**/main.js*', (r) => r.abort());
+      await page.route('http://localhost:*/', async (route) => {
+        const res = await route.fetch();
+        const body = (await res.text()).replace(
+          /data-default-theme="[^"]*"/,
+          'data-default-theme="auto"',
+        );
+        await route.fulfill({ response: res, body });
+      });
+      await page.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded' });
+      expect(await page.getAttribute('html', 'data-theme')).toBeNull();
+      await page.close();
+    });
+
+    it('loads without error when localStorage is blocked', async () => {
+      const { errors } = await themeBeforeMainJs({ blockStorage: true });
+      expect(errors).toEqual([]);
+    });
+  });
+
   it('user feature sets its data attribute at runtime', async () => {
     const page = await openHome();
     try {

@@ -37,6 +37,24 @@ describe('criticalCSS', () => {
     const head = parsePage(path.join(site, 'index.html')).querySelector('head');
     expect(head.querySelector('style')).not.toBeNull();
   });
+
+  it('keeps the dark palette rules in the inlined CSS', () => {
+    const style = parsePage(path.join(site, 'index.html')).querySelector('head style').text;
+    expect(style).toMatch(/:root\[data-theme=["']?dark["']?\]\{[^}]*--color-/);
+    expect(style).toMatch(/:root:not\(\[data-theme=["']?light["']?\]\)\{[^}]*--color-/);
+  });
+});
+
+describe('early theme script', () => {
+  it('is in the head of the built page after minifyHTML', () => {
+    const head = parsePage(path.join(site, 'index.html')).querySelector('head');
+    const inline = head.querySelectorAll('script:not([src])').map((s) => s.text);
+    expect(
+      inline.some(
+        (t) => /localStorage\.getItem\(["']theme["']\)/.test(t) && t.includes('dataset.theme'),
+      ),
+    ).toBe(true);
+  });
 });
 
 describe('hashed bundles', () => {
