@@ -27,6 +27,18 @@
 
     <meta name="generator" content="{{ eleventy.generator | escapeAttr }}" />
 
+    {# Sets data-theme before first paint. main.js is a module and runs too late. #}
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var theme = root.dataset.defaultTheme;
+        try {
+          theme = localStorage.getItem('theme') || theme;
+        } catch (e) {}
+        if (theme && theme !== 'auto') root.dataset.theme = theme;
+      })();
+    </script>
+
     {# Theme CSS custom properties #}
     {% include "partials/theme/styles.njk" %}
 
