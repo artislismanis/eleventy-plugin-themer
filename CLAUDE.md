@@ -164,7 +164,7 @@ Nunjucks runs with `autoescape: false`. All dynamic values in templates **must**
 | HTML attributes    | `escapeAttr`      | `content="{{ desc \| escapeAttr }}"`            |
 | CSS values         | `escapeCssValue`  | `{{ color \| escapeCssValue }}`                 |
 | JS string literals | `escapeJsString`  | `var id = '{{ gaId \| escapeJsString }}'`       |
-| URLs in href/src   | `safeUrl` + `escapeAttr` | `href="{{ url \| safeUrl \| escapeAttr }}"` |
+| URLs in href/src   | `safeUrl`         | `href="{{ url \| safeUrl }}"`                   |
 
 The `socialUrl()` filter validates URL protocols via the `safeUrl` allowlist (only `http`, `https`, `mailto`, `tel`, plus relative URLs are permitted). It also strips whitespace, control, zero-width and bidi-override chars from the rendered value.
 
