@@ -17,7 +17,7 @@ export async function minifyHTML(outputDir, userOptions = {}) {
     minifyCSS: true,
     minifyJS: true,
     preserveLineBreaks: false,
-    preventAttributesEscaping: true,
+    preventAttributesEscaping: false,
     removeAttributeQuotes: true,
     removeComments: true,
     removeEmptyAttributes: true,

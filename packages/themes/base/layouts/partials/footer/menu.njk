@@ -17,7 +17,7 @@
   <nav class="footer-menu" aria-label="Footer navigation">
     <ul>
       {% for entry in footerNavItems %}
-        <li><a href="{{ entry.url | safeUrl }}">{{ entry.title | escapeHtml }}</a></li>
+        <li><a href="{{ entry.url | safeUrl | escapeAttr }}">{{ entry.title | escapeHtml }}</a></li>
       {% endfor %}
     </ul>
   </nav>
