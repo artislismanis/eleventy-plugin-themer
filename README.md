@@ -125,7 +125,7 @@ The project has been set up with basic linting, code formatting, testing and dep
 
 ## Versioning & Stability
 
-All three packages ship as a linked group via Changesets. Current state is **pre-release**: 0.1.0.
+All three packages ship as a linked group via Changesets. Current state is **pre-release** (0.x). Each `package.json` has its version.
 
 | Range               | What it means                                                                       |
 | ------------------- | ----------------------------------------------------------------------------------- |
