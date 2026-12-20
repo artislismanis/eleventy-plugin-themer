@@ -10,7 +10,9 @@ layout: base.njk
       <ol>
         <li><a href="/">Home</a></li>
         {%- for entry in breadcrumbItems %}
-          <li><a href="{{ entry.url | safeUrl }}">{{ entry.title | escapeHtml }}</a></li>
+          <li>
+            <a href="{{ entry.url | safeUrl | escapeAttr }}">{{ entry.title | escapeHtml }}</a>
+          </li>
         {%- endfor %}
         <li aria-current="page">{{ title | escapeHtml }}</li>
       </ol>
@@ -29,7 +31,7 @@ layout: base.njk
   {%- for tag in tags | filterTagList %}
     {%- set tagUrl %}/tags/{{ tag | slugify }}/{% endset %}
     <li>
-      <a href="{{ tagUrl | safeUrl }}" class="post-tag">{{ tag | formatTag }}</a
+      <a href="{{ tagUrl | safeUrl | escapeAttr }}" class="post-tag">{{ tag | formatTag }}</a
       >{%- if not loop.last %},{% endif %}
     </li>
   {%- endfor %}
@@ -45,12 +47,14 @@ layout: base.njk
       {%- if previousPost %}
         <li class="links-nextprev-prev">
           ← Previous<br />
-          <a href="{{ previousPost.url | safeUrl }}">{{ previousPost.data.title | escapeHtml }}</a>
+          <a href="{{ previousPost.url | safeUrl | escapeAttr }}"
+            >{{ previousPost.data.title | escapeHtml }}</a
+          >
         </li>
       {% endif %}
       {%- if nextPost %}
         <li class="links-nextprev-next">
-          Next →<br /><a href="{{ nextPost.url | safeUrl }}"
+          Next →<br /><a href="{{ nextPost.url | safeUrl | escapeAttr }}"
             >{{ nextPost.data.title | escapeHtml }}</a
           >
         </li>
