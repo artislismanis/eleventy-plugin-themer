@@ -1,6 +1,6 @@
 ---
-'@eleventy-plugin-themer/build-vite': patch
-'@eleventy-plugin-themer/theme-base': patch
+'@eleventy-plugin-themer/build-vite': minor
+'@eleventy-plugin-themer/theme-base': minor
 ---
 
 Links in the base theme keep their colours in a production build. `purgeCSS` no longer drops the `a[href]` rules, and `criticalCSS` keeps them in the inlined CSS. The dark `linkHover` is `#be8090` and the `#` link beside a heading is a little stronger, so every link reaches 4.5 to 1 contrast.
