@@ -34,8 +34,11 @@
           "diff-highlight",
           "back-to-top"
         ],
-        "greedy": ["language-"]
+        "greedy": ["language-", "href"]
       }
+    },
+    "criticalCSS": {
+      "allowRulePatterns": ["^:where\\(a\\[href\\]\\)"]
     },
     "postcss": {
       "plugins": [
@@ -106,7 +109,7 @@
         "text": "#e5e5e5",
         "textMuted": "#a3a3a3",
         "link": "#fafafa",
-        "linkHover": "#9b3b54",
+        "linkHover": "#be8090",
         "linkVisited": "#a3a3a3",
         "border": "#404040"
       }

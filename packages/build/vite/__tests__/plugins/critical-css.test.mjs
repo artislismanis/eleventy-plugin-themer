@@ -49,6 +49,17 @@ describe('generateCriticalCSS', () => {
     expect(css).toContain('.unused-thing');
   });
 
+  it('keeps rules that match an allowRulePatterns string', async () => {
+    const css = await inlined({ allowRulePatterns: ['^\\.unused-'] });
+    expect(css).toContain('.unused-thing');
+  });
+
+  it('throws with the entry when an allowRulePatterns string is not a pattern', async () => {
+    await expect(generateCriticalCSS(dir, { allowRulePatterns: ['('] })).rejects.toThrow(
+      'allowRulePatterns entry: (',
+    );
+  });
+
   it('builds and keeps the dark rules when allowRules is undefined', async () => {
     const css = await inlined({ allowRules: undefined });
     expect(css).toMatch(/:root\[data-theme=["']?dark["']?\]/);

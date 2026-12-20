@@ -31,6 +31,7 @@ import { mergeStringArrays } from './utils/merge-arrays.mjs';
  *   - User values **append** (deduped) for safelist arrays so user input
  *     never silently shadows theme requirements, but also can't break
  *     greedy patterns relied on by the theme.
+ *   - `allowRulePatterns` joins the same way as the safelist arrays.
  *   - Every other option of an optimisation is a plain value: the user's
  *     value replaces the theme's, and theme-only options pass through.
  *
@@ -63,6 +64,12 @@ function mergeThemeBuildHints(optimizations, themeBuild) {
           deep: mergeStringArrays(themeSafelist.deep, userSafelist.deep),
           greedy: mergeStringArrays(themeSafelist.greedy, userSafelist.greedy),
         };
+      }
+      if (themeConfig.allowRulePatterns || userConfig.allowRulePatterns) {
+        merged[pluginName].allowRulePatterns = mergeStringArrays(
+          themeConfig.allowRulePatterns,
+          userConfig.allowRulePatterns,
+        );
       }
     }
   }

@@ -226,5 +226,34 @@ describe('createThemeViteConfig', () => {
         greedy: ['g'],
       });
     });
+
+    const themePatterns = { criticalCSS: { allowRulePatterns: ['^:where'] } };
+
+    it('gives the theme patterns to a site that turns criticalCSS on', async () => {
+      const result = await mergedOptions(themePatterns, { criticalCSS: true });
+      expect(result.criticalCSS.allowRulePatterns).toEqual(['^:where']);
+    });
+
+    it('joins theme and site patterns with the theme first and no repeats', async () => {
+      const result = await mergedOptions(themePatterns, {
+        criticalCSS: { allowRulePatterns: ['^:is', '^:where'], allowRules: ['.x'] },
+      });
+      expect(result.criticalCSS.allowRulePatterns).toEqual(['^:where', '^:is']);
+      expect(result.criticalCSS.allowRules).toEqual(['.x']);
+    });
+
+    it('keeps the theme patterns when the site sets other options', async () => {
+      const result = await mergedOptions(themePatterns, { criticalCSS: { inlineThreshold: 1 } });
+      expect(result.criticalCSS.allowRulePatterns).toEqual(['^:where']);
+      expect(result.criticalCSS.inlineThreshold).toBe(1);
+    });
+
+    it('keeps the site patterns when the theme has none', async () => {
+      const result = await mergedOptions(
+        { criticalCSS: { preload: 'swap' } },
+        { criticalCSS: { allowRulePatterns: ['^:is'] } },
+      );
+      expect(result.criticalCSS.allowRulePatterns).toEqual(['^:is']);
+    });
   });
 });

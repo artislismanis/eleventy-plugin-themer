@@ -106,3 +106,50 @@ describe('data override (content/_data/theme.js)', () => {
     expect(cssText()).toContain('#272822');
   });
 });
+
+describe('link rules in a production build', () => {
+  const RULES = [
+    /:where\(a\[href\]\)\{color:var\(--color-link\)\}/,
+    /:where\(a\[href\]\):visited\{color:var\(--color-link-visited\)\}/,
+    /:where\(a\[href\]\)(:hover|:active),:where\(a\[href\]\)(:hover|:active)\{color:var\(--color-link-hover\)\}/,
+  ];
+
+  it('keeps the rest, visited and hover rules in the linked stylesheet', () => {
+    const css = cssText();
+    for (const rule of RULES) expect(css).toMatch(rule);
+  });
+
+  it('keeps the same three rules in the inlined <style> of every page', () => {
+    const failures = walkHtml(site)
+      .filter((p) => parsePage(p).querySelector('head style'))
+      .filter((p) => {
+        const style = parsePage(p).querySelector('head style').text;
+        return RULES.some((rule) => !rule.test(style));
+      });
+    expect(failures).toEqual([]);
+  });
+});
+
+describe('site link colours (theme.config.mjs)', () => {
+  const SET = {
+    '--theme-light-link': '#112234',
+    '--theme-light-link-hover': '#445567',
+    '--theme-light-link-visited': '#778890',
+    '--theme-dark-link': '#ddeef0',
+    '--theme-dark-link-hover': '#ccddef',
+    '--theme-dark-link-visited': '#bbccde',
+  };
+
+  it('puts the colours the site sets in the built page', () => {
+    const html = readFile(path.join(site, 'index.html'));
+    for (const [name, value] of Object.entries(SET)) expect(html).toContain(`${name}:${value}`);
+  });
+
+  it('keeps the rules that use those colours in the built CSS', () => {
+    const css = cssText();
+    for (const name of ['link', 'link-hover', 'link-visited']) {
+      expect(css).toContain(`--color-${name}:var(--theme-light-${name},`);
+      expect(css).toContain(`--color-${name}:var(--theme-dark-${name},`);
+    }
+  });
+});
