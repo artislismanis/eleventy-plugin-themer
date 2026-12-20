@@ -77,7 +77,7 @@
           {%- for entry in collections.all | eleventyNavigation %}
             <li class="nav-item">
               <a
-                href="{{ entry.url | safeUrl }}"
+                href="{{ entry.url | safeUrl | escapeAttr }}"
                 {% if entry.url == page.url %}aria-current="page"{% endif %}
                 >{{ entry.title | escapeHtml }}</a
               >
