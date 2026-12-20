@@ -233,7 +233,7 @@ export function createThemerProject({ theme, projectRoot } = {}) {
 // --- Public API (consumed by users) ---
 //
 // These are the only symbols promised across minor releases (subject to the
-// 0.x policy in CLAUDE.md). The cross-package internal surface
+// 0.x policy in AGENTS.md). The cross-package internal surface
 // (getThemerContext, getThemerDir, getThemeRoot, resolveResource,
 // getAvailableFeatures) is exposed via the
 // `@eleventy-plugin-themer/core/internal/api` subpath instead — see
