@@ -126,7 +126,7 @@ All follow the signature `(outputDir, options) => Promise<void>` and throw on fa
 
 `eleventyPluginThemerVite` runs a one-shot sanity check at plugin init that compares your environment against the package's declared peer ranges:
 
-- Node version vs `engines.node` (>=22)
+- Node version vs `engines.node` (>=22.12.0)
 - `vite` peer version vs the supported major(s)
 - `@11ty/eleventy-plugin-vite` peer version vs the supported major(s)
 
