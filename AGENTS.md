@@ -77,7 +77,7 @@ Keep these as they are:
 
 - `eleventyPluginThemer` finds the features once and stores the cascade context on `eleventyConfig`. The Vite adapter reads it from there, and throws when core was not registered first. Keep that error, as a silent fallback would hide a wrong setup.
 - `themeConfigSchema` and the Vite `optimizations` option both reject unknown keys. A new optimisation goes in `PLUGIN_REGISTRY` in `utils/plugin-orchestrator.mjs`.
-- `mergeThemeBuildHints` and `createPostcssConfig` put the theme first and append the user's values, for the `safelist` lists and the PostCSS plugin list only. Every other option, lists included, is a plain value: the user wins and options only the theme sets pass through.
+- `mergeThemeBuildHints` and `createPostcssConfig` put the theme first and append the user's values, for the `safelist` lists, `allowRulePatterns` and the PostCSS plugin list only. Every other option, lists included, is a plain value: the user wins and options only the theme sets pass through.
 - `deepMergeConfig` works another way: an array from the user replaces the one from the theme, and `null` clears a value.
 - `eleventyPluginThemer()` calls `configureCascade()` to set up the cascade. Keep that call when you change how the plugin starts.
 - `getFeaturePathsForBuild` throws when it gets no `Map`. Don't add a fallback.
