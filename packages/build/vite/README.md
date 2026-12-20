@@ -7,7 +7,7 @@ Vite integration with production optimizations for Eleventy themes built with `@
 - **Auto-Import** - Automatically imports theme styles and scripts into user entry points
 - **Feature Discovery** - Discovers and bundles theme features as Vite entry points
 - **PurgeCSS** - Removes unused CSS from production builds
-- **Critical CSS** - Inlines critical CSS and async loads the rest (via Critters)
+- **Critical CSS** - Inlines critical CSS and async loads the rest (via Beasties)
 - **HTML Minification** - Minifies HTML output
 - **Link Validation** - Validates internal links and images after build
 - **Non-HTML Preservation** - Preserves files like RSS feeds and sitemaps
@@ -17,12 +17,6 @@ Vite integration with production optimizations for Eleventy themes built with `@
 
 ```bash
 npm install -D @eleventy-plugin-themer/build-vite @11ty/eleventy-plugin-vite
-```
-
-Optional peer dependencies (install based on optimizations you enable):
-
-```bash
-npm install -D purgecss critters html-minifier-terser node-html-parser glob
 ```
 
 ## Usage
