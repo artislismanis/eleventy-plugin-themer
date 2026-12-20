@@ -1,5 +1,23 @@
 # @eleventy-plugin-themer/build-vite
 
+## 0.6.0
+
+### Minor Changes
+
+- [#134](https://github.com/artislismanis/eleventy-plugin-themer/pull/134) [`aeaa061`](https://github.com/artislismanis/eleventy-plugin-themer/commit/aeaa06107d94e79859f51e84f9fe19d3700c773e) Thanks [@artislismanis](https://github.com/artislismanis)! - Links in the base theme keep their colours in a production build. `purgeCSS` no longer drops the `a[href]` rules, and `criticalCSS` keeps them in the inlined CSS. The dark `linkHover` is `#be8090` and the `#` link beside a heading is a little stronger, so every link reaches 4.5 to 1 contrast.
+
+  Light mode changes too. Links go from blue to near black, visited links go grey and the nav loses its underlines. A site whose CSS sets only `a { color }` now gets the visited and hover colours of the theme. It can set its own in `theme.config.mjs`.
+
+  `build-vite` adds a `criticalCSS` option, `allowRulePatterns`. It takes regular expressions as strings so a theme can set it in `theme.json`. Theme and site lists join, with the theme first.
+
+### Patch Changes
+
+- [#138](https://github.com/artislismanis/eleventy-plugin-themer/pull/138) [`d7a6448`](https://github.com/artislismanis/eleventy-plugin-themer/commit/d7a64488531717d3a25db88bc331921dbcd04bed) Thanks [@artislismanis](https://github.com/artislismanis)! - The HTML minifier no longer writes escaped quotes back as bare quotes. A quote in a URL could add an attribute such as `onclick` to a link once `minifyHTML` ran. A page with quotes in its description no longer fails to minify.
+
+  Update `build-vite` and `theme-base` together. A minified build needs both for this fix.
+
+- [#139](https://github.com/artislismanis/eleventy-plugin-themer/pull/139) [`0ea2b28`](https://github.com/artislismanis/eleventy-plugin-themer/commit/0ea2b287d7f142ac29a83fbbf183f827cc1db104) Thanks [@artislismanis](https://github.com/artislismanis)! - A site now wins over the theme for options in `optimizations`. Before, the theme won when neither side set a `safelist`. When one side set a `safelist`, the theme options outside it were lost. Themes that set options besides `safelist` now see them reach the optimisation.
+
 ## 0.5.3
 
 ### Patch Changes

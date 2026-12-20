@@ -1,5 +1,25 @@
 # @eleventy-plugin-themer/theme-base
 
+## 0.6.0
+
+### Minor Changes
+
+- [#134](https://github.com/artislismanis/eleventy-plugin-themer/pull/134) [`aeaa061`](https://github.com/artislismanis/eleventy-plugin-themer/commit/aeaa06107d94e79859f51e84f9fe19d3700c773e) Thanks [@artislismanis](https://github.com/artislismanis)! - Links in the base theme keep their colours in a production build. `purgeCSS` no longer drops the `a[href]` rules, and `criticalCSS` keeps them in the inlined CSS. The dark `linkHover` is `#be8090` and the `#` link beside a heading is a little stronger, so every link reaches 4.5 to 1 contrast.
+
+  Light mode changes too. Links go from blue to near black, visited links go grey and the nav loses its underlines. A site whose CSS sets only `a { color }` now gets the visited and hover colours of the theme. It can set its own in `theme.config.mjs`.
+
+  `build-vite` adds a `criticalCSS` option, `allowRulePatterns`. It takes regular expressions as strings so a theme can set it in `theme.json`. Theme and site lists join, with the theme first.
+
+### Patch Changes
+
+- [#138](https://github.com/artislismanis/eleventy-plugin-themer/pull/138) [`d7a6448`](https://github.com/artislismanis/eleventy-plugin-themer/commit/d7a64488531717d3a25db88bc331921dbcd04bed) Thanks [@artislismanis](https://github.com/artislismanis)! - Seven links in the layouts now pass their URL through `escapeAttr` after `safeUrl`. A quote in a URL can no longer add an attribute to the link. Sites with copied layouts must add `| escapeAttr` after `safeUrl` in their own `href` values.
+
+  An author who wrote `&amp;` by hand in a navigation `url` must now write a plain `&`. The template now escapes it.
+
+  Update `build-vite` and `theme-base` together. A minified build needs both for this fix.
+
+- [#137](https://github.com/artislismanis/eleventy-plugin-themer/pull/137) [`3b5cb8f`](https://github.com/artislismanis/eleventy-plugin-themer/commit/3b5cb8f4e20b70afc742e4b6cf5490461d0326e0) Thanks [@artislismanis](https://github.com/artislismanis)! - Correct the README: `socialUrl()` does not check URLs, and `safeUrl()` needs `escapeAttr` after it.
+
 ## 0.5.3
 
 ### Patch Changes
