@@ -74,17 +74,17 @@ Eleventy plugin that wraps `@11ty/eleventy-plugin-vite` with theme-aware configu
 - `viteOptions` (Object) - Additional Vite options to merge with theme defaults
 - `optimizations` (Object) - Production optimization toggles:
   - `purgeCSS` (boolean | Object) - Remove unused CSS
-  - `criticalCSS` (boolean | Object) - Inline critical CSS. Rules that match `data-theme` are always kept. An `allowRules` array you pass adds to that default
+  - `criticalCSS` (boolean | Object) - Inline critical CSS. Rules that match `data-theme` are always kept. An `allowRules` array you pass adds to that default. `allowRulePatterns` is an array of regular expressions as strings, for a theme to set in `theme.json`. Each one keeps the rules it matches
   - `minifyHTML` (boolean | Object) - Minify HTML output
   - `validateLinks` (boolean | Object) - Validate internal links
   - `preserveNonHtml` (Object) - Preserve non-HTML files. Provide `{ extensions: ['xml', 'txt'] }`
 
 ### How `optimizations` merges with `theme.json#build`
 
-A theme can declare build hints in its `theme.json` under `build.*` (currently `build.purgeCSS` and `build.postcss`). These are merged with the consumer's `optimizations` config at plugin init by `mergeThemeBuildHints`:
+A theme can declare build hints in its `theme.json` under `build.*` (`build.purgeCSS`, `build.criticalCSS` and `build.postcss`). These are merged with the consumer's `optimizations` config at plugin init by `mergeThemeBuildHints`:
 
-- **Arrays** (e.g. `purgeCSS.safelist.standard`, `safelist.deep`, `safelist.greedy`): theme entries come **first**, user entries **append** (deduped). Theme entries cannot be silently shadowed by a user typo, and greedy patterns the theme relies on stay at the head of the array.
-- **Objects** (non-array): user values **win** (last-spread). Setting `purgeCSS: true` enables the optimisation with the theme's hints; passing `purgeCSS: { safelist: {...} }` extends them per the array rule above.
+- **Joined lists** (`purgeCSS.safelist.standard`, `safelist.deep`, `safelist.greedy` and `criticalCSS.allowRulePatterns`): theme entries come **first**, user entries **append** (deduped). Theme entries cannot be silently shadowed by a user typo, and greedy patterns the theme relies on stay at the head of the array.
+- **Every other option** (including lists such as `allowRules`): user values **win**. Options that only the theme sets pass through. Setting `purgeCSS: true` enables the optimisation with the theme's hints as they are.
 - **Booleans / primitives**: user value replaces.
 - **PostCSS plugins** (`build.postcss.plugins`) follow the same rule: theme-declared plugins run first, user-supplied plugins append. Override a theme plugin by re-declaring an entry with the same `package` name in your project's `postcss.config.mjs`.
 
@@ -126,7 +126,7 @@ All follow the signature `(outputDir, options) => Promise<void>` and throw on fa
 
 `eleventyPluginThemerVite` runs a one-shot sanity check at plugin init that compares your environment against the package's declared peer ranges:
 
-- Node version vs `engines.node` (>=22)
+- Node version vs `engines.node` (>=22.12.0)
 - `vite` peer version vs the supported major(s)
 - `@11ty/eleventy-plugin-vite` peer version vs the supported major(s)
 

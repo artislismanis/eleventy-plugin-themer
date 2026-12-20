@@ -2,6 +2,7 @@ import path from 'path';
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+import { runOptimizations } from '../utils/plugin-orchestrator.mjs';
 import { createThemeViteConfig } from '../theme-config.mjs';
 
 vi.mock('@eleventy-plugin-themer/core/internal/api', () => ({
@@ -158,38 +159,101 @@ describe('createThemeViteConfig', () => {
     });
   });
 
-  describe('mergeThemeBuildHints, criticalCSS allowRulePatterns', () => {
-    async function mergedOptimizations(optimizations, themeBuild) {
-      const { runOptimizations } = await import('../utils/plugin-orchestrator.mjs');
-      let config;
+  describe('mergeThemeBuildHints — option precedence', () => {
+    async function mergedOptions(build, optimizations) {
+      let capturedConfig;
       deepMergeViteConfig.mockImplementation((base) => {
-        config = base;
+        capturedConfig = base;
         return base;
       });
-      createThemeViteConfig(
-        { name: 'test-theme', build: themeBuild },
-        { ...baseOptions, optimizations },
-      );
-      const plugin = config.plugins.find((p) => p?.name === 'eleventy-themes-optimization');
-      plugin.configResolved({ build: { outDir: '/out' } });
+      createThemeViteConfig({ name: 'test-theme', build }, { ...baseOptions, optimizations });
+      const plugin = capturedConfig.plugins.find((p) => p?.name === 'eleventy-themes-optimization');
+      plugin.configResolved({ build: { outDir: 'out' } });
       await plugin.closeBundle();
-      return runOptimizations.mock.calls.at(-1)[0];
+      return vi.mocked(runOptimizations).mock.calls[0][0];
     }
 
-    const themeBuild = { criticalCSS: { allowRulePatterns: ['^:where'] } };
-
-    it('gives the theme patterns to a site that turns criticalCSS on', async () => {
-      const merged = await mergedOptimizations({ criticalCSS: true }, themeBuild);
-      expect(merged.criticalCSS.allowRulePatterns).toEqual(['^:where']);
+    it('site value wins over theme value for the same plain option', async () => {
+      const result = await mergedOptions(
+        { purgeCSS: { rejected: false } },
+        { purgeCSS: { rejected: true } },
+      );
+      expect(result.purgeCSS.rejected).toBe(true);
     });
 
-    it('keeps the theme patterns first and adds the site patterns', async () => {
-      const merged = await mergedOptimizations(
-        { criticalCSS: { allowRulePatterns: ['^:is', '^:where'], allowRules: ['.x'] } },
-        themeBuild,
+    it('keeps an option that only the theme sets when neither side has a safelist', async () => {
+      const result = await mergedOptions(
+        { purgeCSS: { variables: true } },
+        { purgeCSS: { rejected: true } },
       );
-      expect(merged.criticalCSS.allowRulePatterns).toEqual(['^:where', '^:is']);
-      expect(merged.criticalCSS.allowRules).toEqual(['.x']);
+      expect(result.purgeCSS).toEqual({ variables: true, rejected: true });
+    });
+
+    it('keeps other theme options when the theme has a safelist and the site has none', async () => {
+      const result = await mergedOptions(
+        { purgeCSS: { safelist: { standard: ['a'] }, variables: true } },
+        { purgeCSS: { rejected: true } },
+      );
+      expect(result.purgeCSS.variables).toBe(true);
+      expect(result.purgeCSS.safelist.standard).toEqual(['a']);
+    });
+
+    it('site value wins for a plain option when the theme has a safelist', async () => {
+      const result = await mergedOptions(
+        { purgeCSS: { safelist: { standard: ['a'] }, variables: false } },
+        { purgeCSS: { variables: true } },
+      );
+      expect(result.purgeCSS.variables).toBe(true);
+    });
+
+    it('keeps other theme options when only the site has a safelist', async () => {
+      const result = await mergedOptions(
+        { purgeCSS: { variables: true } },
+        { purgeCSS: { safelist: { standard: ['b'] } } },
+      );
+      expect(result.purgeCSS.variables).toBe(true);
+      expect(result.purgeCSS.safelist.standard).toEqual(['b']);
+    });
+
+    it('joins safelist lists with theme entries first and no repeats', async () => {
+      const result = await mergedOptions(
+        { purgeCSS: { safelist: { standard: ['a', 'b'], deep: ['d'] } } },
+        { purgeCSS: { safelist: { standard: ['b', 'c'], greedy: ['g'] } } },
+      );
+      expect(result.purgeCSS.safelist).toEqual({
+        standard: ['a', 'b', 'c'],
+        deep: ['d'],
+        greedy: ['g'],
+      });
+    });
+
+    const themePatterns = { criticalCSS: { allowRulePatterns: ['^:where'] } };
+
+    it('gives the theme patterns to a site that turns criticalCSS on', async () => {
+      const result = await mergedOptions(themePatterns, { criticalCSS: true });
+      expect(result.criticalCSS.allowRulePatterns).toEqual(['^:where']);
+    });
+
+    it('joins theme and site patterns with the theme first and no repeats', async () => {
+      const result = await mergedOptions(themePatterns, {
+        criticalCSS: { allowRulePatterns: ['^:is', '^:where'], allowRules: ['.x'] },
+      });
+      expect(result.criticalCSS.allowRulePatterns).toEqual(['^:where', '^:is']);
+      expect(result.criticalCSS.allowRules).toEqual(['.x']);
+    });
+
+    it('keeps the theme patterns when the site sets other options', async () => {
+      const result = await mergedOptions(themePatterns, { criticalCSS: { inlineThreshold: 1 } });
+      expect(result.criticalCSS.allowRulePatterns).toEqual(['^:where']);
+      expect(result.criticalCSS.inlineThreshold).toBe(1);
+    });
+
+    it('keeps the site patterns when the theme has none', async () => {
+      const result = await mergedOptions(
+        { criticalCSS: { preload: 'swap' } },
+        { criticalCSS: { allowRulePatterns: ['^:is'] } },
+      );
+      expect(result.criticalCSS.allowRulePatterns).toEqual(['^:is']);
     });
   });
 });

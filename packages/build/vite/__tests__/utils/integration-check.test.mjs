@@ -175,6 +175,13 @@ describe('pure helpers', () => {
     expect(_checkNode({ engines: {} }, '20.0.0')).toBeNull();
   });
 
+  it('_checkNode compares the minor and patch of the floor', () => {
+    const manifest = { engines: { node: '>=22.12.0' } };
+    expect(_checkNode(manifest, '22.11.0')).toMatch(/below the supported floor \(>=22\.12\.0\)/);
+    expect(_checkNode(manifest, '22.12.0')).toBeNull();
+    expect(_checkNode(manifest, '24.0.0')).toBeNull();
+  });
+
   it('_checkPeer is null when the package is not declared as a peer', () => {
     expect(_checkPeer('not-a-peer', STUB_MANIFEST, () => '1.0.0')).toBeNull();
   });

@@ -1,6 +1,6 @@
 {
   "name": "@eleventy-plugin-themer/build-vite",
-  "version": "0.5.1",
+  "version": "0.5.3",
   "description": "Opinionated Vite integration with production optimizations for Eleventy themes",
   "type": "module",
   "main": "index.mjs",
@@ -59,6 +59,6 @@
     "@11ty/eleventy-plugin-vite": "^7.0.0 || ^8.0.0"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12.0"
   }
 }

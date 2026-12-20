@@ -31,7 +31,9 @@ import { mergeStringArrays } from './utils/merge-arrays.mjs';
  *   - User values **append** (deduped) for safelist arrays so user input
  *     never silently shadows theme requirements, but also can't break
  *     greedy patterns relied on by the theme.
- *   - Object merges put user values **last** (user wins for primitive fields).
+ *   - `allowRulePatterns` joins the same way as the safelist arrays.
+ *   - Every other option of an optimisation is a plain value: the user's
+ *     value replaces the theme's, and theme-only options pass through.
  *
  * Unsafe keys (`__proto__`, `constructor`, `prototype`) on `themeBuild` are
  * silently skipped to prevent prototype pollution via parsed JSON.
@@ -52,26 +54,22 @@ function mergeThemeBuildHints(optimizations, themeBuild) {
     if (merged[pluginName] === true) {
       merged[pluginName] = { ...themeConfig };
     } else if (typeof merged[pluginName] === 'object') {
-      if (themeConfig.safelist || merged[pluginName].safelist) {
-        const userSafelist = merged[pluginName].safelist || {};
+      const userConfig = merged[pluginName];
+      merged[pluginName] = { ...themeConfig, ...userConfig };
+      if (themeConfig.safelist || userConfig.safelist) {
+        const userSafelist = userConfig.safelist || {};
         const themeSafelist = themeConfig.safelist || {};
-        merged[pluginName] = {
-          ...merged[pluginName],
-          safelist: {
-            standard: mergeStringArrays(themeSafelist.standard, userSafelist.standard),
-            deep: mergeStringArrays(themeSafelist.deep, userSafelist.deep),
-            greedy: mergeStringArrays(themeSafelist.greedy, userSafelist.greedy),
-          },
+        merged[pluginName].safelist = {
+          standard: mergeStringArrays(themeSafelist.standard, userSafelist.standard),
+          deep: mergeStringArrays(themeSafelist.deep, userSafelist.deep),
+          greedy: mergeStringArrays(themeSafelist.greedy, userSafelist.greedy),
         };
-      } else {
-        const user = merged[pluginName];
-        merged[pluginName] = { ...user, ...themeConfig };
-        if (themeConfig.allowRulePatterns) {
-          merged[pluginName].allowRulePatterns = mergeStringArrays(
-            themeConfig.allowRulePatterns,
-            user.allowRulePatterns,
-          );
-        }
+      }
+      if (themeConfig.allowRulePatterns || userConfig.allowRulePatterns) {
+        merged[pluginName].allowRulePatterns = mergeStringArrays(
+          themeConfig.allowRulePatterns,
+          userConfig.allowRulePatterns,
+        );
       }
     }
   }

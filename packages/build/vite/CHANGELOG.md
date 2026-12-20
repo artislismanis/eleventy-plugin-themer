@@ -1,5 +1,17 @@
 # @eleventy-plugin-themer/build-vite
 
+## 0.5.3
+
+### Patch Changes
+
+- [#133](https://github.com/artislismanis/eleventy-plugin-themer/pull/133) [`572fb2f`](https://github.com/artislismanis/eleventy-plugin-themer/commit/572fb2fd424999ccadc76ffb16909fb1add80846) Thanks [@artislismanis](https://github.com/artislismanis)! - This release raises the Node floor of `build-vite` from 22 to 22.12. On Node 22.0 to 22.11, upgrade Node first. The startup check warns on those versions.
+
+  It also updates PurgeCSS to 9 and `glob` to 15. PurgeCSS 9 keeps some rules that 8 removed, such as `:host` and `:where(.used):hover`. It drops the `@property` rules of variables that nothing uses, which 8 kept.
+
+- [#126](https://github.com/artislismanis/eleventy-plugin-themer/pull/126) [`ff6d102`](https://github.com/artislismanis/eleventy-plugin-themer/commit/ff6d102c4221998aa92ce78ed7899fd736f70071) Thanks [@artislismanis](https://github.com/artislismanis)! - Fix the install step and the Beasties name in the README.
+
+- [#127](https://github.com/artislismanis/eleventy-plugin-themer/pull/127) [`3e6b60a`](https://github.com/artislismanis/eleventy-plugin-themer/commit/3e6b60acfa0bcc60d07e5d5e219ce0f7a706989f) Thanks [@artislismanis](https://github.com/artislismanis)! - Pages built with `criticalCSS` now paint in the right theme from the first frame. `build-vite` keeps the `data-theme` rules in the inlined CSS, and `theme-base` sets `data-theme` from an inline script in the `<head>`. A site or theme with its own `base.njk` must add that early script itself.
+
 ## 0.5.1
 
 ### Patch Changes

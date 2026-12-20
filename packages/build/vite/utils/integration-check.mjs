@@ -60,14 +60,20 @@ export function _parseAllowedMajors(range) {
   return [...range.matchAll(/\^(\d+)\./g)].map((m) => Number(m[1]));
 }
 
+function parseVersion(version) {
+  const match = typeof version === 'string' && version.match(/(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+  return match ? match.slice(1).map((part) => Number(part ?? 0)) : null;
+}
+
 /** @internal */
 export function _checkNode(manifest, nodeVersion = process.versions.node) {
   const required = manifest.engines?.node;
-  const min = typeof required === 'string' ? Number(required.replace(/[^\d]/g, '')) : null;
-  const actual = _parseMajor(nodeVersion);
+  const min = parseVersion(required);
+  const actual = parseVersion(nodeVersion);
   if (min === null || actual === null) return null;
-  if (actual < min) {
-    return `Node ${nodeVersion} is below the supported floor (>=${min}). Upgrade Node to avoid undefined behaviour.`;
+  const diff = actual.map((part, i) => part - min[i]).find((d) => d !== 0) ?? 0;
+  if (diff < 0) {
+    return `Node ${nodeVersion} is below the supported floor (${required}). Upgrade Node to avoid undefined behaviour.`;
   }
   return null;
 }
