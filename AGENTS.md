@@ -37,6 +37,7 @@ npm run test:e2e:browser  # browser checks, needs Playwright Chromium
 ## Conventions
 
 - `.mjs` for library code, `.js` for scripts that run in the browser, `.test.mjs` in `__tests__/` for tests.
+- Name files in `kebab-case`, and constants in `UPPER_SNAKE_CASE`.
 - A public name says what it does, not which tool does it: `configureTemplateEngine()`, not `configureNunjucks()`. The same goes for classes, such as `ThemeAwareLoader`.
 - Pass `themeMetadata` and let core take what it needs. Put optional context in an options object, not in more positional parameters.
 - An error names the thing and the path that failed. Pass the original on as `{ cause }`.
@@ -76,7 +77,11 @@ Keep these as they are:
 
 - `eleventyPluginThemer` finds the features once and stores the cascade context on `eleventyConfig`. The Vite adapter reads it from there, and throws when core was not registered first. Keep that error, as a silent fallback would hide a wrong setup.
 - `themeConfigSchema` and the Vite `optimizations` option both reject unknown keys. A new optimisation goes in `PLUGIN_REGISTRY` in `utils/plugin-orchestrator.mjs`.
-- In a merge with the theme, arrays from the theme come first and the user's values append, with no duplicates. For other values, the user wins.
+- `mergeThemeBuildHints` and `createPostcssConfig` put arrays from the theme first and append the user's values. For other values, the user wins.
+- `deepMergeConfig` works another way: an array from the user replaces the one from the theme, and `null` clears a value.
+- `eleventyPluginThemer()` calls `configureCascade()` to set up the cascade. Keep that call when you change how the plugin starts.
+- `getFeaturePathsForBuild` throws when it gets no `Map`. Don't add a fallback.
+- Keep the named helpers of `eleventyPluginThemerVite` and `createThemeViteConfig` private to their files.
 - `deepMergeViteConfig()` goes deep only into `resolve`, `css`, `build` and `server`. To add a key, change the function and its tests.
 - `featuresFrontMatterSchema` sets its message through the `error` callback. Zod 4 ignores `errorMap`, which drops the list of features from the message.
 - Add no internal helper to `cascade/index.mjs`. Import it from its own module, and share it with another package through `lib/internal/api.mjs`.
