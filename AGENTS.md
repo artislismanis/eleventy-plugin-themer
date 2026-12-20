@@ -75,7 +75,7 @@ Keep these as they are:
 ## How the parts connect
 
 - `eleventyPluginThemer` finds the features once and stores the cascade context on `eleventyConfig`. The Vite adapter reads it from there, and throws when core was not registered first. Keep that error, as a silent fallback would hide a wrong setup.
-- `themeConfigSchema` and the Vite `optimizations` option both reject unknown keys. A new optimisation goes in `KNOWN_OPTIMIZATIONS` in `utils/plugin-orchestrator.mjs`.
+- `themeConfigSchema` and the Vite `optimizations` option both reject unknown keys. A new optimisation goes in `PLUGIN_REGISTRY` in `utils/plugin-orchestrator.mjs`.
 - In a merge with the theme, arrays from the theme come first and the user's values append, with no duplicates. For other values, the user wins.
 - `deepMergeViteConfig()` goes deep only into `resolve`, `css`, `build` and `server`. To add a key, change the function and its tests.
 - `featuresFrontMatterSchema` sets its message through the `error` callback. Zod 4 ignores `errorMap`, which drops the list of features from the message.
