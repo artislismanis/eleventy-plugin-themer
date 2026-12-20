@@ -422,7 +422,7 @@ Nunjucks runs with `autoescape: false` in this framework, so the theme exports a
 | `escapeJsString` | Values inside JS string literals (escapes `</script>`, U+2028/9, etc.)  |
 | `safeUrl`        | Values used as `href` / `src`. Follow it with `escapeAttr`              |
 
-`safeUrl()` and the related `socialUrl()` filter use a strict scheme **allowlist** (`http`, `https`, `mailto`, `tel`, plus relative URLs). Everything else returns `#`. The filter also strips control / zero-width / bidi-override chars, rejects `https:\/\/` backslash-authority forms, and blocks percent-encoded CR/LF in `mailto:` / `tel:` (header smuggling).
+`safeUrl()` uses a strict scheme **allowlist** (`http`, `https`, `mailto`, `tel`, plus relative URLs). Everything else returns `#`. It does not escape quotes, so follow it with `escapeAttr`. `socialUrl()` only expands an account into a URL, so pass its result through `safeUrl` too. The filter also strips control / zero-width / bidi-override chars, rejects `https:\/\/` backslash-authority forms, and blocks percent-encoded CR/LF in `mailto:` / `tel:` (header smuggling).
 
 ## Related Packages
 
