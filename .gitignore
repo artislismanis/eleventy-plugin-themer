@@ -32,7 +32,8 @@ Thumbs.db
 
 # AI tools
 .aider*
-.claude/
+.claude/*
+!.claude/skills/
 
 # npm
 *.tgz
