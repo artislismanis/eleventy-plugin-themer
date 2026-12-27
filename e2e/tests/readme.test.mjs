@@ -53,6 +53,13 @@ async function buildProject(name, files) {
   return site;
 }
 
+function builtCss(site) {
+  const dir = path.join(site, 'assets', 'css');
+  return listDir(dir)
+    .map((f) => readFile(path.join(dir, f)))
+    .join('');
+}
+
 const removeProject = (name) => fs.rmSync(fixtureRoot(name), { recursive: true, force: true });
 
 describe('theme README quick start', () => {
@@ -78,11 +85,7 @@ describe('theme README quick start', () => {
 
   it('highlights code and ships the Prism stylesheet', () => {
     expect(page.toString()).toContain('<span class="token keyword">');
-    const cssDir = path.join(site, 'assets', 'css');
-    const css = listDir(cssDir)
-      .map((f) => readFile(path.join(cssDir, f)))
-      .join('');
-    expect(css).toContain('.token.comment');
+    expect(builtCss(site)).toContain('.token.comment');
   });
 
   it('shows the site title, with nothing undefined', () => {
@@ -129,10 +132,29 @@ describe('theme README examples', () => {
     expect(page.querySelector('.custom .content-box')).not.toBeNull();
   });
 
-  it('has a theme config the schema accepts, with only keys the theme reads', async () => {
-    const root = fixtureRoot(name);
-    const metadata = resolveThemeMetadata(root, THEME);
-    const { default: config } = await import(path.join(root, 'theme.config.mjs'));
+  const exampleConfig = async () =>
+    (await import(path.join(fixtureRoot(name), 'theme.config.mjs'))).default;
+
+  it('sets no colour or font that no style reads', async () => {
+    const { colors, typography } = await exampleConfig();
+    const kebab = (key) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+    const themeVars = [
+      ...Object.entries(colors).flatMap(([mode, set]) =>
+        Object.keys(set).map((key) => `--theme-${mode}-${kebab(key)}`),
+      ),
+      ...Object.keys(typography).map((key) => `--theme-${kebab(key)}`),
+    ];
+    const css = builtCss(site);
+    const unread = themeVars.filter((themeVar) => {
+      const alias = css.match(new RegExp(`(--[\\w-]+):\\s*var\\(\\s*${themeVar}[,)]`))?.[1];
+      return !alias || !css.includes(`var(${alias}`);
+    });
+    expect(unread).toEqual([]);
+  });
+
+  it('has a theme config the schema accepts, with only keys theme.json has', async () => {
+    const metadata = resolveThemeMetadata(fixtureRoot(name), THEME);
+    const config = await exampleConfig();
     expect(themeConfigSchema(metadata).safeParse(config).error).toBeUndefined();
 
     const unknownKeys = (value, known, prefix = '') =>

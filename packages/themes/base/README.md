@@ -142,7 +142,6 @@ export default {
   },
   typography: {
     fontFamily: '-apple-system, system-ui, sans-serif',
-    fontFamilyHeading: 'inherit',
     fontFamilyMono: "'Consolas', 'Monaco', monospace",
   },
   footer: {
