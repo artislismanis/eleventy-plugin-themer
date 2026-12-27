@@ -9,7 +9,7 @@
  * Usage in front matter:
  *   ---
  *   title: My Post
- *   feature: code-highlighting
+ *   features: code-highlighting
  *   ---
  */
 import { init } from './index.js';

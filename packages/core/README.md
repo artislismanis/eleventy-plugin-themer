@@ -25,6 +25,11 @@ Requires Node.js 22+.
 
 ```js
 // eleventy.config.mjs
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+import eleventyNavigation from '@11ty/eleventy-navigation';
+import syntaxHighlight from '@11ty/eleventy-plugin-syntaxhighlight';
 import { createThemerProject } from '@eleventy-plugin-themer/core';
 import { eleventyPluginThemerVite } from '@eleventy-plugin-themer/build-vite';
 
@@ -43,6 +48,8 @@ export default async function (eleventyConfig) {
     output: '_site',
   });
 
+  eleventyConfig.addPlugin(eleventyNavigation);
+  eleventyConfig.addPlugin(syntaxHighlight);
   eleventyConfig.addPlugin(
     eleventyPluginThemerVite,
     themer.viteOptions({ optimizations: { purgeCSS: true } }),
@@ -78,12 +85,19 @@ By default, user overrides are expected at these locations:
 | data     | `content/_data`      |
 | public   | `public`             |
 
-Override with custom paths:
+Override with custom paths. The call goes inside your config function:
 
 ```js
-await eleventyConfig.addPlugin(eleventyPluginThemer, {
-  theme: THEME_NAME,
-  projectRoot: __dirname,
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+import { eleventyPluginThemer } from '@eleventy-plugin-themer/core';
+
+const { dir } = await eleventyPluginThemer(eleventyConfig, {
+  theme: '@eleventy-plugin-themer/theme-base',
+  projectRoot: path.dirname(fileURLToPath(import.meta.url)),
+  input: 'content',
+  output: '_site',
   overridePaths: {
     layouts: 'my-layouts',
     data: 'src/_data',
@@ -131,17 +145,11 @@ Eleventy plugin that handles theme registration. Sets up:
 
 **Returns:** `{ themeMetadata, resolvedOverridePaths, discoveredFeatures, dir }`
 
-When `input` and `output` are passed, the returned `dir` is `{ input, output, includes }` ready to spread into the Eleventy config-function return value. The same `dir` is also stashed in the themer context — retrieve it later via `getThemerDir(eleventyConfig)`.
+When `input` and `output` are passed, the returned `dir` is `{ input, output, includes }` ready to spread into the Eleventy config-function return value.
 
 ### `resolveThemeMetadata(projectRoot, themeName)`
 
 Load theme metadata by merging `package.json` and `theme.json` from the theme package.
-
-### `getAvailableFeatures(projectRoot, themeMetadata, resolvedOverridePaths?)`
-
-Discover all available features (theme + user) with source tracking.
-
-**Returns:** `Map<string, { name, source, path }>` where source is `'theme'`, `'user'`, or `'override'`
 
 ### Schema helpers (zod-based runtime validation)
 
@@ -204,7 +212,7 @@ The `config` section provides defaults accessible in templates as `{{ theme.colo
 All resources follow the same priority: **user files win over theme files**.
 
 - Layouts: user's `overrides/layouts/post.njk` overrides theme's `layouts/post.njk`
-- Data: user's `content/_data/site.mjs` overrides theme's `data/site.js`
+- Data: a file in the user's `content/_data/` overrides the theme data file of the same name
 - Features: user's `overrides/features/code-highlighting/` overrides theme's `features/code-highlighting/`
 - Assets: user's `public/favicon.svg` overrides theme's `public/favicon.svg`
 

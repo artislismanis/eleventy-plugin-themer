@@ -5,7 +5,7 @@ A blog theme for Eleventy built on `@eleventy-plugin-themer/core`. A port of [el
 ## Features
 
 - **Cascade System** - User files override theme files (layouts, data, assets, features)
-- **@theme Alias** - Clean imports in Nunjucks templates: `{% extends "@theme/layouts/base.njk" %}`
+- **@theme Alias** - Clean paths in Nunjucks templates: `{% include "@theme/layouts/partials/social/links.njk" %}`
 - **Dark Mode** - Configurable light/dark toggle with system preference support
 - **Extensible Features** - Self-contained feature modules loaded per-page via front matter
 - **CSS Custom Properties** - Easy theming via variables for colors, typography, spacing
@@ -14,35 +14,76 @@ A blog theme for Eleventy built on `@eleventy-plugin-themer/core`. A port of [el
 ## Installation
 
 ```bash
-npm install @eleventy-plugin-themer/core @eleventy-plugin-themer/theme-base @11ty/eleventy-plugin-syntaxhighlight
+npm install @11ty/eleventy @11ty/eleventy-navigation @11ty/eleventy-plugin-syntaxhighlight @11ty/eleventy-plugin-vite @eleventy-plugin-themer/core @eleventy-plugin-themer/theme-base @eleventy-plugin-themer/build-vite sass-embedded
 ```
 
-With Vite build optimizations:
-
-```bash
-npm install -D @eleventy-plugin-themer/build-vite @11ty/eleventy-plugin-vite
-```
+Requires Node.js 22.12+.
 
 ## Quick Start
 
+The theme needs `build-vite` for its styles and scripts. The `optimizations` of `build-vite` are optional. Your config must add the Eleventy plugins, as the theme adds none.
+
+Create these four files, then run `npx @11ty/eleventy`.
+
 ```js
 // eleventy.config.mjs
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+import eleventyNavigation from '@11ty/eleventy-navigation';
+import syntaxHighlight from '@11ty/eleventy-plugin-syntaxhighlight';
 import { eleventyPluginThemer } from '@eleventy-plugin-themer/core';
+import { eleventyPluginThemerVite } from '@eleventy-plugin-themer/build-vite';
 
 const THEME_NAME = '@eleventy-plugin-themer/theme-base';
 
 export default async function (eleventyConfig) {
-  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
   const { dir } = await eleventyPluginThemer(eleventyConfig, {
     theme: THEME_NAME,
-    projectRoot: __dirname,
+    projectRoot,
     input: 'content',
     output: '_site',
   });
 
+  eleventyConfig.addPlugin(eleventyNavigation);
+  eleventyConfig.addPlugin(syntaxHighlight);
+  eleventyConfig.addPlugin(eleventyPluginThemerVite, { theme: THEME_NAME, projectRoot });
+
   return { dir };
 }
+```
+
+```js
+// content/_data/site.mjs
+import { defineSiteData } from '@eleventy-plugin-themer/core';
+
+export default defineSiteData({
+  title: 'My Blog',
+  description: 'Notes and code.',
+  url: 'https://myblog.com',
+  language: 'en',
+});
+```
+
+````markdown
+---
+# content/index.md
+layout: home.njk
+features: code-highlighting
+---
+
+# Hello
+
+```js
+const greeting = 'Hello';
+```
+````
+
+```js
+// overrides/scripts/main.js
+// Your JavaScript. The file must exist, even if empty.
 ```
 
 See the [eleventy-starter](https://github.com/artislismanis/eleventy-starter) repository for a complete working example.
@@ -52,17 +93,17 @@ See the [eleventy-starter](https://github.com/artislismanis/eleventy-starter) re
 ```
 your-project/
 ├── eleventy.config.mjs   # Theme + plugin configuration
+├── theme.config.mjs      # Theme config overrides
 ├── content/              # Your content
 │   ├── index.md
 │   ├── posts/
 │   └── _data/
-│       ├── site.js       # Site metadata
-│       └── theme.js      # Theme config overrides
+│       └── site.mjs      # Site metadata
 ├── overrides/            # Customizations
 │   ├── layouts/          # Override/extend theme layouts
 │   ├── features/         # Custom or overridden features
 │   ├── scripts/
-│   │   └── main.js       # Your JavaScript entry point
+│   │   └── main.js       # Your JavaScript entry point (required)
 │   └── styles/           # Your styles
 └── public/               # Static assets (favicon, etc.)
 ```
@@ -104,24 +145,23 @@ export default {
     fontFamilyHeading: 'inherit',
     fontFamilyMono: "'Consolas', 'Monaco', monospace",
   },
-  logos: {
-    default: '',
-    dark: '',
-    favicon: '/favicon.svg',
-  },
-  social: [],
   footer: {
     copyright: '{year} {site.title}', // supports {year} and {site.title}
-    startYear: null, // e.g. 2024 -> renders a "2024–<current>" range
     alignment: 'center', // footer-bottom row: 'left' | 'center' | 'right'
     showPoweredBy: true, // "Built with Eleventy" line
     showGitSha: true, // short commit hash (see Build metadata below)
-    gitHubRepo: '', // e.g. 'https://github.com/you/repo' -> links the commit
   },
 };
 ```
 
 All config values are deeply merged with the theme's defaults from `theme.json`. Use `null` to explicitly clear a value.
+
+Site values live in `content/_data/site.mjs`, not here:
+
+- `site.branding.logo` and `site.branding.favicon`
+- `site.social` (see [Social links](#social-links))
+- `site.startYear`, e.g. `2024`, for a year range in the copyright line
+- `site.repository`, e.g. `'https://github.com/you/repo'`, to link the commit hash
 
 `footer.alignment` controls only the bottom row (copyright / "Built with" / commit hash); the footer navigation (menu + social links) layout is unaffected.
 
@@ -139,22 +179,24 @@ Replace a theme layout:
 </article>
 ```
 
-Extend a theme layout:
+Build on a theme layout:
 
 ```nunjucks
-{# overrides/layouts/custom.njk #}
-{% extends "@theme/layouts/base.njk" %}
+---
+# overrides/layouts/custom.njk
+layout: base.njk
+---
 
-{% block content %}
-  <div class="custom">{{ content | safe }}</div>
-{% endblock %}
+<div class="custom">{{ content | safe }}</div>
 ```
 
 ### Override Data
 
-Create `content/_data/site.mjs` to replace theme's site data:
+Create `content/_data/site.mjs` for your site data:
 
 ```js
+import { defineSiteData } from '@eleventy-plugin-themer/core';
+
 export default defineSiteData({
   title: 'My Blog',
   url: 'https://myblog.com',
@@ -185,7 +227,7 @@ Add to any page's front matter:
 ```yaml
 ---
 title: My Post
-feature: code-highlighting
+features: code-highlighting
 ---
 ```
 
@@ -199,7 +241,7 @@ Syntax highlighting powered by PrismJS (via `@11ty/eleventy-plugin-syntaxhighlig
 
 ```yaml
 ---
-feature: code-highlighting
+features: code-highlighting
 ---
 ```
 
@@ -258,12 +300,12 @@ dependencies).
 
 ```yaml
 ---
-feature: back-to-top
+features: back-to-top
 ---
 ```
 
 **Customization** — import and call `init()` manually instead of using the
-auto-init variant:
+auto-init variant. Put this in `overrides/scripts/main.js`:
 
 ```js
 import { init, defaultConfig } from '@theme/features/back-to-top/index.js';
@@ -293,7 +335,7 @@ plugin picks `index.auto.js` first. Use `index.auto.js` for self-running
 features and `index.js` for ones the consumer imports and initializes
 explicitly.
 
-Then reference in front matter: `feature: my-feature`
+Then reference in front matter: `features: my-feature`
 
 ### Overriding Theme Features
 
@@ -370,6 +412,8 @@ site data, not theme config). Each entry needs a `platform` plus **either** an `
 (expanded through a URL template) **or** a full `url`:
 
 ```js
+import { defineSiteData } from '@eleventy-plugin-themer/core';
+
 export default defineSiteData({
   social: [
     { platform: 'github', account: 'artislismanis' },
