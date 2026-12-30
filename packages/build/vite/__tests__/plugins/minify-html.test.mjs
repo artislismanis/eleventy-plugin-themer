@@ -17,6 +17,23 @@ vi.mock('@eleventy-plugin-themer/core/logger', () => ({
 
 const EVIL = '/a" onclick="x';
 const IMG = '&lt;img src=x onerror=run()&gt;';
+// An escaped end tag in code, which `terser` would write out in full
+const NOSCRIPTS = [
+  `<p onclick="a='&lt;/noscript&gt;${IMG}'">x</p>`,
+  `<p ONCLICK="a='\\x3c/noscript>\\x3cimg src=x onerror=run()>'">x</p>`,
+  `<script>a = "\\x3c/noscript>\\x3cimg src=x onerror=run()>"</script>`,
+  `<b><img src=x onload="a='&lt;/noscript&gt;${IMG}'"></b>`,
+].map((code) => `<noscript>${code}</noscript>`);
+const DROPPED = [
+  '</>',
+  '<?x?>',
+  '<?>',
+  '<?php echo 1 ?>',
+  '<?xml version="1.0"?>',
+  '<!x>',
+  '<!>',
+  '<![if !IE]>',
+];
 
 let dir;
 
@@ -123,6 +140,44 @@ describe('minifyHTML', () => {
     expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('Check if HTML is valid'));
   });
 
+  it.each([
+    ...DROPPED.flatMap((markup) => [
+      `<p>a</p>${markup}<p>b</p>`,
+      `<p><${markup}img src=x onerror=run()></p>`,
+      `<svg><${markup}img src=x onerror=run()></svg>`,
+    ]),
+    '</><p>x</p>',
+    '<p><</b>img src=x onerror=run()></p>',
+    '<</b>img src=x onerror=run()>',
+    '<svg><</b>img src=x onerror=run()></svg>',
+    '<svg><style><</b>img src=x onerror=run()></style></svg>',
+  ])('fails on dropped markup in %j and leaves the page as it was', async (body) => {
+    for (const source of [page(body), body]) {
+      await expect(minifyPage(source)).rejects.toThrow('HTML Minification failed for 1 file(s)');
+      expect(read('index.html')).toBe(source);
+      expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('Check if HTML is valid'));
+    }
+  });
+
+  it.each([
+    ['<p>a</b>b</p>', '<p>ab</p>'],
+    ['<p>a < b</p>', '<p>a < b</p>'],
+    ...DROPPED.flatMap((markup) => [
+      `<script>a="${markup}";</script>`,
+      `<!--! ${markup} -->`,
+      `<p title='a ${markup}'>x</p>`,
+      `<textarea><${markup}img></textarea>`,
+      `<svg><title>x</title></svg><iframe><${markup}img></iframe>`,
+    ]).map((body) => [body, body]),
+  ])('passes %j', async (body, expected) => {
+    const out = await minifyPage(page(body));
+    const { elements, text } = readPage(page(expected));
+    expect(readPage(out)).toMatchObject({ elements, text });
+    expect(await minifyPage(`<!doctype html><title><${DROPPED[1]}img></title>${body}`)).toContain(
+      `<title><${DROPPED[1]}img></title>`,
+    );
+  });
+
   it.each(['<p>a < b', '<ul><li>a<li>b', '<svg><style>a{}</style><path d="M0 0">', '<i>x</i>\n'])(
     'reads %j as a whole page',
     async (body) => {
@@ -163,12 +218,27 @@ describe('minifyHTML on escaped text', () => {
   const JS = '"\\x3cimg src=x onerror=run()>"';
   const attr = (html) => html.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
 
+  const CODE = '<script>var n = 1 + 1;</script><script type="application/json">{ "a": 1 }</script>';
+
   it.each([
     `<svg><script>a = ${JS}</script></svg>`,
     `<math><script>a = ${JS}</script></math>`,
     '<svg><script>x = a &lt; b</script></svg>',
-  ])('keeps the script in %j as written and minifies the rest', async (svg) => {
-    expect(await minifyPage(page(`${svg}<p>a   b</p>`))).toBe(page(`${svg}<p>a b</p>`));
+    '<svg><script type="application/json">{ "a": "\\u0026lt;b" }</script></svg>',
+    ...NOSCRIPTS,
+  ])('keeps all code on a page with %j as written and minifies the rest', async (body) => {
+    for (const options of [{}, { minifyJs: { compress: true }, minifyJson: true }]) {
+      const out = await minifyPage(page(`${body}${CODE}<p>a   b</p>`), options);
+      const unquoted = (html) => html.replace(/ type="?[^ >"]+"?/g, '');
+      expect(unquoted(out)).toBe(unquoted(page(`${body}${CODE}<p>a b</p>`)));
+    }
+  });
+
+  it('minifies the code on a page where a noscript holds none', async () => {
+    const out = await minifyPage(page(`<noscript><p title="on">x</p></noscript>${CODE}`));
+    expect(out).toContain(
+      '<script>var n=2;</script><script type=application/json>{"a":1}</script>',
+    );
   });
 
   it.each([
@@ -177,12 +247,15 @@ describe('minifyHTML on escaped text', () => {
     `<svg><xmp>&lt;/xmp&gt;${IMG}</xmp></svg>`,
     '<svg><style><![CDATA[</style><img src=x onerror=run()>]]></style></svg>',
     `<svg><script>a = ${JS}</script></svg>`,
+    '<svg><script type="application/json">{ "a": "\\u0026lt;b" }</script></svg>',
     `<svg><desc><span></svg></span></desc><script>a = ${JS}</script>`,
     `<span><svg><desc></span></desc><script>a = ${JS}</script>`,
     '<svg><title/></svg><style>a{content:"\\3c/style>\\3cimg src=x onerror=run()>"}</style>',
     '<select><style>a{content:"\\3c/select>\\3cimg src=x onerror=run()>"}</style></select>',
     `<select><option title="${IMG}">${IMG}</option></select>`,
     `<noscript><p title="&lt;/noscript&gt;${IMG}">x</p></noscript>`,
+    ...NOSCRIPTS,
+    ...NOSCRIPTS.map((noscript) => `<script type="text/template">${noscript}</script>`),
     `<!--[if IE]><p title="--&gt;${IMG}">x</p><![endif]-->`,
     `<template><p title="&lt;/template&gt;${IMG}">${IMG}</p></template>`,
     `<script type="text/x-template"><p title="&lt;/script&gt;${IMG}">${IMG}</p></script>`,
@@ -203,11 +276,38 @@ describe('minifyHTML on escaped text', () => {
   });
 });
 
+describe('minifyHTML on templates', () => {
+  const CLASS = 'class="{{#if a}} big {{else}} small {{/if}}"';
+
+  it.each([
+    '<a title="{{name}}" href="{{url}}">x</a>',
+    `<p ${CLASS}>x</p>`,
+    '<div {{#if on}}class="on"{{/if}}>x</div>',
+    '<p>{{n}} items</p> <span> for </span> {{who}}',
+    '<a>x</a ><b>y</b>',
+    '<div>',
+    ...NOSCRIPTS.filter((noscript) => !noscript.includes('</script>')),
+  ])('keeps the script template %j as written', async (template) => {
+    for (const type of ['template', 'x-template', 'x-handlebars-template', 'html']) {
+      const source = page(`<script type="text/${type}">\n  ${template}\n</script>`);
+      expect(await minifyPage(source)).toContain(`text/${type}>\n  ${template}\n</script>`);
+    }
+  });
+
+  it.each(['<p class="b a b">x</p>', `<p ${CLASS}>x</p>`, '<button type={{kind}}>x</button>'])(
+    'keeps the attribute in %j as written',
+    async (html) => {
+      const body = `${html}<template>${html}</template>`;
+      expect(await minifyPage(page(body))).toBe(page(body));
+    },
+  );
+});
+
 describe('minifyHTML options', () => {
   const SOURCE = `<!DOCTYPE html>${page(
-    '<!-- note --><p title="t" class="b a" id="">x\n   <span> y </span></p>' +
-      '<form method="get"><input disabled="disabled"></form>',
-    '<script>var n = 1 + 1;</script>',
+    '<!-- note --><p title="t" class="b a b" id="">x\n   <span> y </span></p>' +
+      '<form method="GET"><input disabled="disabled"></form>',
+    '<meta name="viewport" content="width=1, height=1"><script>var n = 1 + 1;</script>',
   ).slice('<!doctype html>'.length)}`;
 
   it.each([
@@ -220,8 +320,12 @@ describe('minifyHTML options', () => {
     [{ removeAttributeQuotes: false }, 'title="t"'],
     [{ removeOptionalTags: true }, '<!doctype html><title>t</title>'],
     [{ removeRedundantAttributes: true }, '<form>'],
-    [{ sortAttributes: true }, '<p class="a b" title=t>'],
-    [{ sortClassName: false }, 'class="b a"'],
+    [{ sortAttributes: true }, '<p class="b a b" title=t>'],
+    [{ sortClassName: true }, 'class="a b'],
+    [{ sortAttributesWithLists: 'alphabetical' }, 'class="a b'],
+    [{ deduplicateAttributeValues: true }, 'class="b a"'],
+    [{ normalizeAttributeValues: true }, 'method=get'],
+    [{ minifyAttributes: true }, '"width=1,height=1"'],
     [{ useShortDoctype: false }, '<!DOCTYPE html>'],
     [{ minifyJs: false, minifyJS: true }, 'var n = 1 + 1;'],
     [{ minifyJS: true, minifyJs: false }, 'var n = 1 + 1;'],
@@ -244,12 +348,18 @@ describe('minifyHTML options', () => {
   it('warns once per build about each option it does not support', async () => {
     write('a.html', page('<p>a</p>'));
     write('b.html', page('<p>b</p>'));
-    const names = ['minifyCSS', 'minifyURLs', 'minifySvg', 'preset', 'madeUp', 'constructor'];
-    await minifyHTML(dir, Object.fromEntries(names.map((name) => [name, true])));
+    const template = '<script type=text/template><p title="{{ a }}"></script>';
+    write('c.html', template);
+    const names =
+      'minifyCSS minifyCss minifyURLs minifySvg minifyHtmlTemplate preset madeUp constructor';
+    await minifyHTML(dir, Object.fromEntries(names.split(' ').map((name) => [name, true])));
+    expect(read('c.html')).toBe(template);
     expect(warnings()).toEqual(
-      names.map(
-        (name) => `⚠️  HTML Minification: option "${name}" is not supported, so it is ignored.`,
-      ),
+      names
+        .split(' ')
+        .map(
+          (name) => `⚠️  HTML Minification: option "${name}" is not supported, so it is ignored.`,
+        ),
     );
   });
 
@@ -311,6 +421,7 @@ function wellFormedBody({ pick, many }) {
       () => `<script>${pick(SCRIPTS)}</script>`,
       () => `<p>x<svg><title>${pick(WORDS)}</title><path d="M0 0"/></svg></p>`,
       () => '<!-- note --><br>',
+      () => `<noscript><img src="x" title="${pick(WORDS)}"></noscript>`,
     ])(),
   ).join(pick(GAPS));
 }
@@ -340,7 +451,7 @@ describe('minifyHTML on generated pages', () => {
     }
   });
 
-  it('keeps escaped text as text, and never writes a page back empty', async () => {
+  it('gains no live tag, and never writes a page back empty', async () => {
     const source = random(2026);
     const tags = 'svg math desc title mi foreignObject p span td select template noscript';
     const pieces = [
@@ -350,6 +461,7 @@ describe('minifyHTML on generated pages', () => {
       `<script type="text/x-template"><p title="${IMG}">${IMG}</p></script>`,
       `<style>${IMG}</style>`,
       ...['</a\n>', '</b x=1>', `</p title="${IMG}">`],
+      ...[...NOSCRIPTS, '</>', '<?x?>', '<!x>', '</b>', 'img src=x onerror=run()>'],
     ];
     const pages = Array.from({ length: 1000 }, (_, i) => [
       `${i}.html`,
@@ -362,10 +474,14 @@ describe('minifyHTML on generated pages', () => {
     });
 
     const liveTags = (html) =>
-      readPage(html).elements.filter((element) => element.includes('onerror')).length;
+      [true, false].map(
+        (scriptingEnabled) =>
+          readPage(html, { scriptingEnabled }).elements.filter((item) => item.includes('onerror'))
+            .length,
+      );
     expect(pages.filter(([name, html]) => read(name) !== html).length).toBeGreaterThan(300);
     for (const [name, html] of pages) {
-      expect(liveTags(read(name)), html).toBe(liveTags(html));
+      expect(liveTags(read(name)), html).toEqual(liveTags(html));
       expect(read(name).trim() === '', html).toBe(html.trim() === '');
     }
   });
