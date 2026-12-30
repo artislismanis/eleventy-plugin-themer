@@ -3,7 +3,7 @@
  *
  * Manages JavaScript features with user override support.
  * Page-specific features can be loaded via front matter:
- *   feature: 'code-highlighting'
+ *   features: 'code-highlighting'
  *   features: ['code-highlighting', 'gallery']
  */
 

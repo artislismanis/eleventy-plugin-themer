@@ -19,10 +19,17 @@ Vite integration with production optimizations for Eleventy themes built with `@
 npm install -D @eleventy-plugin-themer/build-vite @11ty/eleventy-plugin-vite
 ```
 
+The base theme needs more packages. Its [installation command](../../themes/base/README.md#installation) lists them all.
+
 ## Usage
 
 ```js
 // eleventy.config.mjs
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+import eleventyNavigation from '@11ty/eleventy-navigation';
+import syntaxHighlight from '@11ty/eleventy-plugin-syntaxhighlight';
 import { eleventyPluginThemer } from '@eleventy-plugin-themer/core';
 import { eleventyPluginThemerVite } from '@eleventy-plugin-themer/build-vite';
 
@@ -38,6 +45,10 @@ export default async function (eleventyConfig) {
     input: 'content',
     output: '_site',
   });
+
+  // The base theme needs both
+  eleventyConfig.addPlugin(eleventyNavigation);
+  eleventyConfig.addPlugin(syntaxHighlight);
 
   // Register Vite plugin with optimizations
   await eleventyPluginThemerVite(eleventyConfig, {
@@ -151,38 +162,6 @@ A theme can declare build hints in its `theme.json` under `build.*` (`build.purg
 - **PostCSS plugins** (`build.postcss.plugins`) follow the same rule: theme-declared plugins run first, user-supplied plugins append. Override a theme plugin by re-declaring an entry with the same `package` name in your project's `postcss.config.mjs`.
 
 Disabling a theme-provided optimisation entirely: set the toggle to `false` in `optimizations` (e.g. `purgeCSS: false`).
-
-### `getFeatureEntries(projectRoot, themeMetadata, opts?)`
-
-Returns Vite entry points for the main script and all discovered features. Used internally by `eleventyPluginThemerVite`, but available for advanced use cases.
-
-```js
-import { getFeatureEntries } from '@eleventy-plugin-themer/build-vite';
-import { metadata } from '@eleventy-plugin-themer/theme-base';
-
-const input = getFeatureEntries(__dirname, metadata, {
-  resolvedOverridePaths, // optional; auto-resolved if absent
-  discoveredFeatures, // optional Map; avoids redundant FS scan
-});
-```
-
-If you've already called `getAvailableFeatures()` at plugin init, pass the resulting Map as `opts.discoveredFeatures` to skip a duplicate filesystem scan.
-
-### Individual Plugins
-
-Optimization plugins can be imported individually for custom build pipelines:
-
-```js
-import {
-  purgeCSSFiles,
-  generateCriticalCSS,
-  minifyHTML,
-  validateLinks,
-  preserveNonHtmlFiles,
-} from '@eleventy-plugin-themer/build-vite';
-```
-
-All follow the signature `(outputDir, options) => Promise<void>` and throw on failure.
 
 ## Integration check
 

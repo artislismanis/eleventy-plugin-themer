@@ -9,7 +9,7 @@
  * Usage in front matter:
  *   ---
  *   title: My Post
- *   feature: back-to-top
+ *   features: back-to-top
  *   ---
  */
 import { init } from './index.js';
