@@ -18,7 +18,9 @@ If your site passes `minifyHTML: { ... }`, run a build. Then read the warnings t
 
 A page with `<!-- htmlmin:ignore -->` stays as written, with a warning. The new minifier can't skip part of a page. Take the markers out to minify the whole page.
 
-A page cut off inside a tag, comment, script or style fails the build.
+Comments that start with `!` or `#` stay, such as `<!--#include ... -->`. The old package kept them too. The new one also keeps `noindex`, `sse` and `more` comments.
+
+A page cut off inside a tag, comment, script or style fails the build. So does a page that holds only comments, unless one stays.
 
 A page with `<?php ... ?>`, `<?xml ... ?>` or `<![if ...]>` fails the build too. All three passed before. `<!x>`, `</>` and a stray end tag straight after a bare `<` also fail it. The new minifier would drop all of these. The text left behind can turn into a live tag.
 

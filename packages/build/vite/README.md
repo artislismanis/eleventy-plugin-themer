@@ -86,7 +86,7 @@ Eleventy plugin that wraps `@11ty/eleventy-plugin-vite` with theme-aware configu
 | Option                        | Default              | What it does, and why it is safe                                                                                           |
 | ----------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `collapseWhitespace`          | `'conservative'`     | Leaves one space in text, and none in the `<head>`. It skips `<pre>`, `<textarea>`, scripts and styles. `'all'` drops more |
-| `removeComments`              | `'safe'`             | Comments don't render. Conditional comments and `<!--! ... -->` stay. `'all'` keeps none                                   |
+| `removeComments`              | `'safe'`             | Comments don't render. Conditional comments stay, and so do those that start with `!` or `#`. `'all'` keeps none           |
 | `minifyJs`                    | `{}`                 | Shortens inline scripts and event handlers, and keeps what they do. Takes an object of `terser` settings                   |
 | `minifyJson`                  | `true`               | Shortens JSON in scripts. The value it holds is the same                                                                   |
 | `minifyCharacterReferences`   | `true`               | Shortens entities. It never writes a bare `<` in text                                                                      |
@@ -95,6 +95,8 @@ Eleventy plugin that wraps `@11ty/eleventy-plugin-vite` with theme-aware configu
 | `removeEmptyAttributes`       | `true`               | Drops an empty `class`, `id` and the like, which do nothing                                                                |
 | `removeAttributeQuotes`       | `true`               | Drops quotes only where the value reads the same without them                                                              |
 | `normalizeDoctype`            | `'html5'`            | Shortens the HTML5 doctype only, so the browser keeps its mode. `true` shortens older ones too                             |
+
+By default, `removeComments` also keeps `noindex` and `sse` comments, and those that start with `more`.
 
 The other seven are off. Some of them change placeholders such as `{{name}}`. Set one to `true` to turn it on:
 
@@ -134,6 +136,7 @@ A value can fail to carry over too. Examples are `conservativeCollapse: false` a
 
 - A page with `<!-- htmlmin:ignore -->` stays as written, with a warning. The minifier can't skip part of a page.
 - A page cut off inside a tag, comment, script or style fails the build. Its file stays as it was.
+- A page that holds only comments fails the build too, unless one stays.
 - A page with `<?php ... ?>`, `<?xml ... ?>`, `<![if ...]>`, `<!x>` or `</>` fails the build. So does a stray end tag straight after a bare `<`. The minifier would drop these. The text left behind can turn into a live tag. The same markup is fine as text in a script, comment or attribute.
 - With `criticalCSS` on, that step reads the page first. It can mend the page or drop the markup, and the build then passes.
 - Two kinds of page keep all their JavaScript and JSON as written, whatever you set. One has a `<script>` inside `<svg>` or `<math>`. The other has a `<script>` or event handler inside `<noscript>`. Minifying there can turn text into a live tag.

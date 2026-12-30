@@ -335,6 +335,24 @@ describe('minifyHTML options', () => {
     expect(warnings()).toEqual([]);
   });
 
+  it.each([
+    '<!--#include virtual="/x.html" -->',
+    '<!-- # text -->',
+    '<!--\n# text -->',
+    '<!--! text -->',
+    '<!--[if IE]><b>x</b><![endif]-->',
+    '<!-- noindex -->',
+    '<!-- /sse -->',
+    '<!-- more text -->',
+  ])('keeps the comment %j unless told to drop all', async (comment) => {
+    const source = page(`<p>a ${comment} b</p><!-- a # b -->`);
+    for (const options of [{}, { removeComments: true }, { removeComments: 'safe' }]) {
+      expect(await minifyPage(source, options)).toBe(page(`<p>a ${comment} b</p>`));
+      expect(await minifyPage(comment, options)).toBe(comment);
+    }
+    expect(await minifyPage(source, { removeComments: 'all' })).not.toContain('<!--');
+  });
+
   it('gives the default page for old settings that match the defaults', async () => {
     const plain = await minifyPage(SOURCE);
     const options = { conservativeCollapse: true, minifyCSS: false, sortAttributes: undefined };

@@ -3,6 +3,7 @@ import path from 'path';
 
 import { logger } from '@eleventy-plugin-themer/core/logger';
 import { minify, parse, walk, walkElements } from 'htmlnano';
+import { isConditionalComment } from 'htmlnano/helpers';
 
 import { processFiles } from '../utils/file-processor.mjs';
 import { GLOB_PATTERNS } from '../utils/constants.mjs';
@@ -48,6 +49,10 @@ const isAlreadySo = (name, value) =>
 const isBadValue = (name, value) =>
   name === 'conservativeCollapse' || (typeof value === 'function' && name !== 'removeComments');
 
+// `safe` in htmlnano keeps all of these but `#`, which marks a server-side include
+const KEPT_COMMENT = /^!|^\s*(#|more\b|\/?\s*(noindex|sse)\s*$)/i;
+const isSpareComment = (text) => !KEPT_COMMENT.test(text) && !isConditionalComment(text);
+
 function translateOptions(userOptions) {
   const options = { ...DEFAULT_OPTIONS };
 
@@ -68,6 +73,7 @@ function translateOptions(userOptions) {
     }
   }
 
+  if ([true, 'safe'].includes(options.removeComments)) options.removeComments = isSpareComment;
   return options;
 }
 
