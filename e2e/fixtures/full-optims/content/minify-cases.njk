@@ -1,0 +1,26 @@
+---
+layout: home.njk
+title: Minify cases
+---
+
+<div id="minify-cases">
+  <p id="entities">&amp;amp; &amp;copy; a&nbsp;&nbsp;b</p>
+  <p id="inline"><b>one</b> <i>two</i>   <span> three </span></p>
+  <pre>
+
+  first line is blank</pre>
+  <textarea aria-label="Blank first line">
+
+second line</textarea>
+  <style>
+    #minify-cases pre {
+      margin: 0 0 0 0;
+    }
+  </style>
+  <script>
+    (function () {
+      var parts = ['</scr' + 'ipt>', 'a  b', '&amp;'];
+      document.documentElement.dataset.minifyCases = parts.join('|');
+    })();
+  </script>
+</div>
