@@ -152,6 +152,17 @@ A value can fail to carry over too. Examples are `conservativeCollapse: false` a
 - With `criticalCSS` on, that step reads the page first. It can mend the page or drop the markup, and the build then passes.
 - Two kinds of page keep all their JavaScript and JSON as written, whatever you set. One has a `<script>` inside `<svg>` or `<math>`. The other has a `<script>` or event handler inside `<noscript>`. Minifying there can turn text into a live tag.
 
+### What shrinks CSS
+
+Four steps shrink the CSS of a production build.
+
+| Step                                            | What it shrinks | How to get it                                                                                                                                                      |
+| ----------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`cssnano`](https://cssnano.github.io/cssnano/) | CSS files       | A theme such as the base theme lists it in `build.postcss`. Your `postcss.config.mjs` exports the result of `createPostcssConfig` from `./postcss` in this package |
+| Vite                                            | CSS files       | On by default. Vite 8 uses `lightningcss` for it                                                                                                                   |
+| `purgeCSS`                                      | CSS files       | Turn the option on. It drops rules the site does not use                                                                                                           |
+| `criticalCSS`                                   | `<style>` tags  | Turn the option on. It also drops rules the page does not use                                                                                                      |
+
 ### How `optimizations` merges with `theme.json#build`
 
 A theme can declare build hints in its `theme.json` under `build.*` (`build.purgeCSS`, `build.criticalCSS` and `build.postcss`). These are merged with the consumer's `optimizations` config at plugin init by `mergeThemeBuildHints`:
