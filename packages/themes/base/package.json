@@ -54,7 +54,7 @@
   "dependencies": {
     "@eleventy-plugin-themer/core": "^0.5.1",
     "luxon": "^3.7.0",
-    "markdown-it": "^15.0.3",
+    "markdown-it": "^15.2.1",
     "markdown-it-anchor": "^10.1.0",
     "simple-icons": "^16.41.0"
   },
