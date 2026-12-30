@@ -79,6 +79,66 @@ Eleventy plugin that wraps `@11ty/eleventy-plugin-vite` with theme-aware configu
   - `validateLinks` (boolean | Object) - Validate internal links
   - `preserveNonHtml` (Object) - Preserve non-HTML files. Provide `{ extensions: ['xml', 'txt'] }`
 
+### `minifyHTML` options
+
+`true` uses the defaults. An object changes them, with these names from [`@swc/html`](https://github.com/swc-project/swc/tree/main/packages/html):
+
+| Option                              | Default   | Notes                                                                                |
+| ----------------------------------- | --------- | ------------------------------------------------------------------------------------ |
+| `collapseWhitespaces`               | `'smart'` | Or `'none'`, `'conservative'`, `'advanced-conservative'`, `'all'`, `'only-metadata'` |
+| `minifyJs`                          | `true`    | Inline scripts. Takes an object of settings too                                      |
+| `minifyCss`                         | `true`    | Inline styles. Takes an object too                                                   |
+| `minifyJson`                        | `false`   | `true` sorts the keys of JSON data                                                   |
+| `removeComments`                    | `true`    |                                                                                      |
+| `preserveComments`                  |           | Comments to keep, as regular expressions in strings                                  |
+| `minifyConditionalComments`         | `true`    |                                                                                      |
+| `removeEmptyAttributes`             | `true`    |                                                                                      |
+| `removeRedundantAttributes`         | `'smart'` | Or `'none'`, `'all'`                                                                 |
+| `removeEmptyMetadataElements`       | `false`   |                                                                                      |
+| `mergeMetadataElements`             | `false`   | `true` joins `<style>` tags that sit side by side                                    |
+| `collapseBooleanAttributes`         | `true`    |                                                                                      |
+| `normalizeAttributes`               | `true`    |                                                                                      |
+| `sortAttributes`                    | `false`   |                                                                                      |
+| `sortSpaceSeparatedAttributeValues` | `true`    | Sorts `class` and the like                                                           |
+| `tagOmission`                       | `false`   | `true` drops optional tags                                                           |
+| `quotes`                            | `false`   | `true` quotes each attribute value                                                   |
+| `forceSetHtml5Doctype`              | `false`   |                                                                                      |
+| `scriptingEnabled`                  | `true`    | Keeps what is inside `<noscript>` as written                                         |
+| `minifyAdditionalScriptsContent`    |           | Pairs of a script type and a minifier                                                |
+| `minifyAdditionalAttributes`        |           | Pairs of an attribute name and a minifier                                            |
+
+A minifier in those pairs is `'html'`, `'css'`, `'json'`, `'js-script'` or `'js-module'`.
+
+Four `html-minifier-terser` names work as before: `removeComments`, `removeEmptyAttributes`, `collapseBooleanAttributes` and `sortAttributes`. So do these:
+
+| Old name                          | Same as                               |
+| --------------------------------- | ------------------------------------- |
+| `collapseWhitespace: false`       | `collapseWhitespaces: 'none'`         |
+| `conservativeCollapse: true`      | `collapseWhitespaces: 'conservative'` |
+| `minifyJS`                        | `minifyJs`                            |
+| `minifyCSS`                       | `minifyCss`                           |
+| `removeOptionalTags`              | `tagOmission`                         |
+| `removeRedundantAttributes: true` | `removeRedundantAttributes: 'smart'`  |
+| `removeAttributeQuotes: false`    | `quotes: true`                        |
+| `sortClassName`                   | `sortSpaceSeparatedAttributeValues`   |
+| `useShortDoctype`                 | `forceSetHtml5Doctype`                |
+| `processConditionalComments`      | `minifyConditionalComments`           |
+| `ignoreCustomComments`            | `preserveComments`                    |
+
+Where you set both names, the new one counts. A name in neither table gives a warning and does nothing.
+
+You also get a warning for a value that can't carry over, and the default applies. A function or an object of terser settings gets this warning. So does a regular expression with a flag or a lookahead in `ignoreCustomComments`.
+
+A page cut off inside a tag, comment, script or style fails the build. With `criticalCSS` on, that step can mend the page first. Other faults in the HTML give a warning, but a missing doctype gives none.
+
+A part of a page gains no `<html>`, `<head>` or `<body>`. Some pages get gentler settings, to keep them reading as written:
+
+- `<dialog>`, `<font>`, `<ruby>` or `<slot>` turns `collapseWhitespaces: 'smart'` into `'conservative'`.
+- A CSS escape next to `<`, or `\3C`, keeps inline CSS as written.
+- A script with `<!` or `\u003c` keeps inline JavaScript as written.
+
+`collapseWhitespaces: 'smart'` drops the space between block tags. Where your CSS makes those inline, set it to `'conservative'`.
+
 ### How `optimizations` merges with `theme.json#build`
 
 A theme can declare build hints in its `theme.json` under `build.*` (`build.purgeCSS`, `build.criticalCSS` and `build.postcss`). These are merged with the consumer's `optimizations` config at plugin init by `mergeThemeBuildHints`:
