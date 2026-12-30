@@ -15,6 +15,7 @@ vi.mock('@eleventy-plugin-themer/core/logger', () => ({
 }));
 
 const EVIL = '/a" onclick="x';
+const ESCAPED_IMG = '&lt;img src=x onerror=run()&gt;';
 
 let dir;
 
@@ -77,6 +78,12 @@ describe('minifyHTML', () => {
     );
   });
 
+  it('keeps the page tags of a page that starts with a byte order mark', async () => {
+    expect(await minifyPage(`\uFEFF${page('<p>x</p>')}`)).toBe(page('<p>x</p>'));
+    const kept = `\uFEFF${page('<!-- htmlmin:ignore --><p>x</p>')}`;
+    expect(await minifyPage(kept)).toBe(kept);
+  });
+
   it('keeps JSON data as written', async () => {
     const json = '<script type="application/json">{"z": 1, "a": 2}</script>';
     expect(await minifyPage(page(json))).toContain('{"z": 1, "a": 2}');
@@ -136,6 +143,7 @@ describe('minifyHTML', () => {
     ['inside a script', '<p>hi</p><script>save()'],
     ['inside a style', '<p>hi</p><style>a{color:red'],
     ['inside a script in an svg', '<svg><script>save()'],
+    ['inside a style in a math', '<math><style>a{color:red'],
   ])('fails on a page cut off %s and leaves it as it was', async (_where, tail) => {
     const source = `<!doctype html><html><body>${tail}`;
     await expect(minifyPage(source)).rejects.toThrow('HTML Minification failed for 1 file(s)');
@@ -185,6 +193,77 @@ describe('minifyHTML', () => {
     const out = await minifyPage(page(`${body}<p>after</p>`));
     expect(out).toContain(kept);
     expect(out).toContain('<p>after</p></body>');
+  });
+
+  it.each([
+    "javascript:void(document.title='new')",
+    'javascript:String(1);void 0',
+    "java&#115;cript:void(input.value='')",
+  ])('keeps the script of the link %j as written', async (href) => {
+    const out = await minifyPage(page(`<a href="${href}">x</a>\n\n<p>after</p>`));
+    const [a] = DomUtils.getElementsByTagName('a', parseDocument(out));
+    expect(a.attribs.href).toBe(href.replace('&#115;', 's'));
+    expect(out).toContain('</a><p>after</p>');
+    expect(warnings()).toEqual([]);
+  });
+
+  it('keeps a conditional comment as written and minifies the rest', async () => {
+    const comment = `<!--[if IE]><p title="--&gt;${ESCAPED_IMG}">x</p><![endif]-->`;
+    const out = await minifyPage(page(`${comment}\n\n<p>after</p>`));
+    expect(out).toContain(`${comment}<p>after</p>`);
+    expect(warnings()).toEqual([]);
+  });
+
+  it.each([
+    '<svg><style>.a > .b { fill: red }</style></svg>',
+    '<svg><script>a = "\\x3cimg src=x onerror=run()>"</script></svg>',
+  ])('keeps the code in %j as written and minifies the rest', async (svg) => {
+    const out = await minifyPage(page(`${svg}\n\n<p>after</p>`));
+    expect(out).toContain(`${svg}<p>after</p>`);
+    expect(warnings()).toEqual([]);
+  });
+
+  it('keeps a page with the old ignore marker as written, and says so', async () => {
+    const marker = '<!-- htmlmin:ignore -->';
+    const source = page(`${marker}<p>a   b</p>${marker}`);
+    expect(await minifyPage(source)).toBe(source);
+    expect(warnings()).toEqual([expect.stringMatching(/index\.html: .*htmlmin:ignore/)]);
+  });
+
+  const CSS_ESCAPES = '<style>a{content:"\\3c/style>\\3cimg src=x onerror=run()>"}</style>';
+
+  it.each([
+    [`<svg><style>&lt;/style&gt;${ESCAPED_IMG}</style></svg>`],
+    [`<math><style>&lt;/style&gt;${ESCAPED_IMG}</style></math>`],
+    [`<svg><xmp>&lt;/xmp&gt;${ESCAPED_IMG}</xmp></svg>`],
+    [`<svg><style><![CDATA[</style><img src=x onerror=run()>]]></style></svg>`],
+    ['<svg><script>a="&amp;quot;;run()//"</script></svg>'],
+    [`<select><svg><style>&lt;/style&gt;${ESCAPED_IMG}</style></svg></select>`],
+    [
+      `<iframe srcdoc="<svg><style>${`&lt;/style&gt;${ESCAPED_IMG}`.replaceAll('&', '&amp;')}</style></svg>"></iframe>`,
+    ],
+    [`<svg><title/></svg>${CSS_ESCAPES}`],
+    [`<iframe><title></iframe>${CSS_ESCAPES}`],
+    ['<svg><title/></svg><script>a = "\\x3c!--\\x3cscript>"</script>'],
+    ['<script>a = "<" + "!--<script>"</script>'],
+    [
+      `<!--[if IE]><p title="--&gt;${ESCAPED_IMG}">x</p><![endif]-->`,
+      { minifyConditionalComments: true },
+    ],
+    [
+      `<script type="text/x-template"><p title="&lt;/script&gt;${ESCAPED_IMG}">x</p></script>`,
+      { minifyAdditionalScriptsContent: [['text/x-template', 'html']] },
+    ],
+    [
+      `<noscript><p title="&lt;/noscript&gt;${ESCAPED_IMG}">x</p></noscript>`,
+      { scriptingEnabled: false },
+    ],
+  ])('keeps a page as written where minifying changes how %j reads', async (body, options) => {
+    for (const source of [page(`${body}\n\n<p>after</p>`), `${body}\n\n<p>after</p>`, page(body)]) {
+      logger.warn.mockClear();
+      expect(await minifyPage(source, options)).toBe(source);
+      expect(warnings()).toEqual([expect.stringMatching(/index\.html: .*kept as written/)]);
+    }
   });
 });
 
@@ -239,9 +318,14 @@ describe('minifyHTML options', () => {
   it('warns once per build about each option it does not support', async () => {
     write('a.html', page('<p>a</p>'));
     write('b.html', page('<p>b</p>'));
-    await minifyHTML(dir, { removeEmptyElements: true, minifyURLs: true, madeUp: 1 });
+    await minifyHTML(dir, {
+      removeEmptyElements: true,
+      minifyURLs: true,
+      madeUp: 1,
+      mergeMetadataElements: true,
+    });
     expect(warnings()).toEqual(
-      ['removeEmptyElements', 'minifyURLs', 'madeUp'].map(
+      ['removeEmptyElements', 'minifyURLs', 'madeUp', 'mergeMetadataElements'].map(
         (name) => `⚠️  HTML Minification: option "${name}" is not supported, so it is ignored.`,
       ),
     );

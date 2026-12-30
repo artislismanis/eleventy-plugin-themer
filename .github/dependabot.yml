@@ -34,6 +34,7 @@ updates:
           - glob
           - '@swc/html'
           - node-html-parser
+          - parse5
         update-types: [minor, patch]
       # vitest and @vitest/* pin each other to an exact version, so a major
       # split across two PRs leaves each one failing npm ci on peer resolution.

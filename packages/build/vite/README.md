@@ -91,11 +91,9 @@ Eleventy plugin that wraps `@11ty/eleventy-plugin-vite` with theme-aware configu
 | `minifyJson`                        | `false`   | `true` sorts the keys of JSON data                                                   |
 | `removeComments`                    | `true`    |                                                                                      |
 | `preserveComments`                  |           | Comments to keep, as regular expressions in strings                                  |
-| `minifyConditionalComments`         | `true`    |                                                                                      |
+| `minifyConditionalComments`         | `false`   | `true` minifies the HTML inside `<!--[if IE]>`                                       |
 | `removeEmptyAttributes`             | `true`    |                                                                                      |
 | `removeRedundantAttributes`         | `'smart'` | Or `'none'`, `'all'`                                                                 |
-| `removeEmptyMetadataElements`       | `false`   |                                                                                      |
-| `mergeMetadataElements`             | `false`   | `true` joins `<style>` tags that sit side by side                                    |
 | `collapseBooleanAttributes`         | `true`    |                                                                                      |
 | `normalizeAttributes`               | `true`    |                                                                                      |
 | `sortAttributes`                    | `false`   |                                                                                      |
@@ -134,8 +132,13 @@ A page cut off inside a tag, comment, script or style fails the build. With `cri
 A part of a page gains no `<html>`, `<head>` or `<body>`. Some pages get gentler settings, to keep them reading as written:
 
 - `<dialog>`, `<font>`, `<ruby>` or `<slot>` turns `collapseWhitespaces: 'smart'` into `'conservative'`.
-- A CSS escape next to `<`, or `\3C`, keeps inline CSS as written.
-- A script with `<!` or `\u003c` keeps inline JavaScript as written.
+- A `<style>` inside `<svg>` or `<math>` keeps the inline CSS of the page as written.
+- A `<script>` in either one keeps the inline JavaScript as written. So does `javascript:` in any attribute.
+
+Two kinds of page stay as written. Each gets a warning with its path:
+
+- A page where minifying would change its elements or text, or add an attribute. Spaces and inline code don't count.
+- A page with `<!-- htmlmin:ignore -->`. The minifier can't skip part of a page.
 
 `collapseWhitespaces: 'smart'` drops the space between block tags. Where your CSS makes those inline, set it to `'conservative'`.
 

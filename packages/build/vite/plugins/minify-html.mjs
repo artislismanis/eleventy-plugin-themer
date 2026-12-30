@@ -3,7 +3,7 @@ import path from 'path';
 
 import { minify, minifyFragment, minifySync } from '@swc/html';
 import { logger } from '@eleventy-plugin-themer/core/logger';
-import { parse } from 'node-html-parser';
+import { html as spec, parse, parseFragment } from 'parse5';
 
 import { processFiles } from '../utils/file-processor.mjs';
 import { GLOB_PATTERNS } from '../utils/constants.mjs';
@@ -14,6 +14,7 @@ const TASK_NAME = 'HTML Minification';
 const DEFAULT_OPTIONS = {
   collapseWhitespaces: 'smart',
   mergeMetadataElements: false,
+  minifyConditionalComments: false,
   minifyJson: false,
   removeEmptyMetadataElements: false,
   removeRedundantAttributes: 'smart',
@@ -25,7 +26,6 @@ const DEFAULT_OPTIONS = {
 const NEW_NAMES = new Set([
   'collapseWhitespaces',
   'forceSetHtml5Doctype',
-  'mergeMetadataElements',
   'minifyAdditionalAttributes',
   'minifyAdditionalScriptsContent',
   'minifyConditionalComments',
@@ -35,7 +35,6 @@ const NEW_NAMES = new Set([
   'normalizeAttributes',
   'preserveComments',
   'quotes',
-  'removeEmptyMetadataElements',
   'scriptingEnabled',
   'sortSpaceSeparatedAttributeValues',
   'tagOmission',
@@ -126,51 +125,120 @@ function translateOptions(userOptions) {
   return options;
 }
 
-const RAW_TEXT = { script: true, style: true, noscript: true, textarea: true, title: true };
-// The body of a comment may not hold `-->`, or many comments take for ever to fail
-const DOCTYPE = /^\s*(?:<!--(?:(?!-->)[\s\S])*-->\s*)*<!doctype/i;
+// parse5 skips most tags inside a `<select>`, which browsers read, so it gets an unknown tag there
+const read = (html, parser = parse) =>
+  parser(html.replace(/(<\/?)select(?=[\s/>])/gi, '$1custom'), { sourceCodeLocationInfo: true });
 
 // `smart` eats spaces that show around or inside these
-const RISKY_SPACING = 'dialog, font, ruby, slot';
-// The minifier can turn these into an early `</style` or `<!--<script`
-const RISKY_CSS = /<[/a-z]*\\|\\0{0,4}3c/i;
-const RISKY_JS = /<\\?!|<\\x21|\\x3c|\\u\{?0*3c/i;
+const RISKY_SPACING = ['dialog', 'font', 'ruby', 'slot'];
 
-async function minifyPage(html, options) {
-  const root = parse(html, { blockTextElements: RAW_TEXT });
-  const has = (tag) => root.querySelector(tag) !== null;
-  const holds = (tag, pattern) =>
-    root.querySelectorAll(tag).some((element) => pattern.test(element.innerHTML));
+// The root and each element in page order, with those in templates and `srcdoc` pages
+function nodesOf(root) {
+  const nodes = [];
+  const stack = [root];
+  while (stack.length > 0) {
+    const node = stack.pop();
+    nodes.push(node);
+    const srcdoc = node.attrs?.find(({ name }) => name === 'srcdoc');
+    if (srcdoc) stack.push(read(srcdoc.value));
+    const children = (node.content ?? node).childNodes;
+    for (let i = children.length - 1; i >= 0; i--) {
+      if (children[i].childNodes) stack.push(children[i]);
+    }
+  }
+  return nodes;
+}
+
+const isHtml = (node) => node.namespaceURI === spec.NS.HTML;
+
+const textOf = (node) =>
+  (node.content ?? node).childNodes.map((child) => child.value ?? '').join('');
+
+const visibleText = (node) => {
+  const isCode = isHtml(node) && ['script', 'style', 'noscript'].includes(node.tagName);
+  return isCode ? '' : textOf(node).replace(/\s+/g, '');
+};
+
+const isUnclosed = (node) => !node.sourceCodeLocation?.endTag;
+
+// An attribute can go, such as an empty `class`, but none can appear
+const isSameElement = (before, after) =>
+  before.nodeName === after.nodeName &&
+  before.namespaceURI === after.namespaceURI &&
+  (after.attrs ?? []).every(({ name }) => before.attrs.some((attr) => attr.name === name)) &&
+  visibleText(before) === visibleText(after) &&
+  (after.tagName !== 'script' || !isHtml(after) || isUnclosed(before) === isUnclosed(after));
+
+const isSamePage = (before, after) =>
+  before.length === after.length && before.every((node, i) => isSameElement(node, after[i]));
+
+function safeOptions(nodes, options) {
+  // Code in an `<svg>` or `<math>` is compared as text, so it has to stay as written
+  const holdsForeign = (tag) =>
+    nodes.some((node) => node.tagName === tag && !isHtml(node) && textOf(node).trim());
+  // Without its `void`, such a link can load its own result as the page
+  const hasScriptLink = nodes.some((node) =>
+    node.attrs?.some(({ value }) => /javascript:/i.test(value)),
+  );
 
   const pageOptions = { ...options };
-  if (holds('style', RISKY_CSS)) pageOptions.minifyCss = false;
-  if (holds('script', RISKY_JS)) pageOptions.minifyJs = false;
-  if (pageOptions.collapseWhitespaces === 'smart' && has(RISKY_SPACING)) {
+  if (holdsForeign('style')) pageOptions.minifyCss = false;
+  if (hasScriptLink || holdsForeign('script')) pageOptions.minifyJs = false;
+  if (
+    pageOptions.collapseWhitespaces === 'smart' &&
+    nodes.some((node) => RISKY_SPACING.includes(node.tagName))
+  ) {
     pageOptions.collapseWhitespaces = 'conservative';
   }
+  return pageOptions;
+}
 
+async function minifyPage(html, options) {
+  const page = read(html);
+  const root = page.childNodes.find((node) => node.tagName === 'html');
+  // The parser adds page tags that are missing, but gives those no position
+  const has = (tag) =>
+    root.childNodes.some((node) => node.tagName === tag && node.sourceCodeLocation);
+  const isDocument =
+    Boolean(root.sourceCodeLocation) ||
+    page.childNodes.some((node) => node.nodeName === '#documentType');
   // A part of a page must not gain page tags, so it is minified as a fragment
-  const isDocument = DOCTYPE.test(html) || has('html');
-  if (!isDocument && !has('head') && !has('body')) return minifyFragment(html, pageOptions);
+  const isPart = !isDocument && !has('head') && !has('body');
 
-  const result = await minify(html, pageOptions);
-  if (isDocument) return result;
+  const before = nodesOf(isPart ? read(html, parseFragment) : page);
+  const pageOptions = safeOptions(before, options);
+  const result = await (isPart ? minifyFragment : minify)(html, pageOptions);
 
-  // A fragment would lose its `<head>` or `<body>`, so take the added tags off instead
-  let code = result.code.replace('<html>', '').replace(/<\/html>$/, '');
-  if (!has('head')) code = code.replace('<head></head>', '');
-  if (!has('body')) code = code.replace('<body></body>', '');
-  return { ...result, code };
+  let { code } = result;
+  if (!isPart && !isDocument) {
+    // A fragment would lose its `<head>` or `<body>`, so take the added tags off instead
+    code = code.replace('<html>', '').replace(/<\/html>$/, '');
+    if (!has('head')) code = code.replace('<head></head>', '');
+    if (!has('body')) code = code.replace('<body></body>', '');
+  }
+
+  const after = nodesOf(read(code, isPart ? parseFragment : parse));
+  const faults = [...new Set((result.errors ?? []).map((error) => error.message))].filter(
+    (fault) => !fault.includes('without seeing a doctype'),
+  );
+  return { code, faults, before, isSame: isSamePage(before, after) };
 }
 
 // The minifier reports these and carries on: it drops a half tag and closes a half script
 const CUT_OFF_FAULT = /^Eof |expecting text or an end tag/;
-const UNCLOSED_SVG_CODE = /<svg\b(?![\s\S]*<\/svg)[\s\S]*<(?:script|style)\b/i;
 
-const isCutOff = (html, faults) =>
+const isCutOff = (html, faults, nodes) =>
   /<!-?$/.test(html) ||
   faults.some((fault) => CUT_OFF_FAULT.test(fault)) ||
-  (faults.some((fault) => fault.includes('open elements')) && UNCLOSED_SVG_CODE.test(html));
+  // It reports no such fault for code in an `<svg>` or `<math>`
+  nodes.some(
+    (node) =>
+      ['script', 'style'].includes(node.tagName) &&
+      isUnclosed(node) &&
+      node.sourceCodeLocation?.endOffset === html.length,
+  );
+
+const IGNORE_MARKER = '<!-- htmlmin:ignore -->';
 
 export async function minifyHTML(outputDir, userOptions = {}) {
   // outputDir is guaranteed to be provided by the orchestrator, which adds its dirs to the options
@@ -184,23 +252,30 @@ export async function minifyHTML(outputDir, userOptions = {}) {
     errorTip:
       'Check if HTML is valid and properly formed. Invalid HTML can cause minification to fail.',
     processor: async (file) => {
-      const html = await fs.readFile(file, 'utf-8');
-      const originalSize = Buffer.byteLength(html, 'utf8');
+      const source = await fs.readFile(file, 'utf-8');
+      const originalSize = Buffer.byteLength(source, 'utf8');
+      // parse5 reads a byte order mark as text, which would hide the doctype
+      const html = source.replace(/^\uFEFF/, '');
       if (!html.trim()) return { stats: { originalSize, minifiedSize: originalSize } };
 
-      const { code, errors = [] } = await minifyPage(html, options);
-      const faults = [...new Set(errors.map((error) => error.message))].filter(
-        (fault) => !fault.includes('without seeing a doctype'),
-      );
-      if (isCutOff(html, faults)) {
+      const { code: minified, faults, before, isSame } = await minifyPage(html, options);
+      if (isCutOff(html, faults, before)) {
         throw new Error(`The page is cut off: ${faults.join('; ')}`);
       }
-      if (!code.trim()) {
+      if (!minified.trim()) {
         throw new Error('The minifier gave back nothing');
+      }
+
+      const isIgnored = html.includes(IGNORE_MARKER);
+      if (isIgnored) {
+        faults.push(`kept as written, as "${IGNORE_MARKER}" can't shield one block`);
+      } else if (!isSame) {
+        faults.push('kept as written, as minifying would change what a browser reads');
       }
       if (faults.length > 0) {
         logger.warn(`⚠️  ${TASK_NAME}: ${path.relative(outputDir, file)}: ${faults.join('; ')}`);
       }
+      const code = isIgnored || !isSame ? source : minified;
       const minifiedSize = Buffer.byteLength(code, 'utf8');
 
       await fs.writeFile(file, code);
