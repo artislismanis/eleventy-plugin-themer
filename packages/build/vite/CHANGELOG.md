@@ -1,5 +1,11 @@
 # @eleventy-plugin-themer/build-vite
 
+## 0.7.1
+
+### Patch Changes
+
+- [#160](https://github.com/artislismanis/eleventy-plugin-themer/pull/160) [`5ac8db9`](https://github.com/artislismanis/eleventy-plugin-themer/commit/5ac8db9294d697340bf2234e2bfb05d9add68b98) Thanks [@artislismanis](https://github.com/artislismanis)! - The README says which steps shrink the CSS of a production build.
+
 ## 0.7.0
 
 ### Minor Changes
