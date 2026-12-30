@@ -121,7 +121,7 @@ The other seven are off. Some of them change placeholders such as `{{name}}`. Se
 | `sortAttributes`             | Sorts attributes by name                                                      |
 | `removeOptionalTags`         | Drops tags such as `<body>` and `</p>`                                        |
 
-CSS in `<style>` and script templates such as `text/x-template` stay as written. The rewrites above apply inside `<svg>` too, but nothing shortens its paths.
+The minifier does not change CSS in `<style>` or script templates such as `text/x-template`. The rewrites above apply inside `<svg>` too, but nothing shortens its paths.
 
 #### Names from `html-minifier-terser`
 
@@ -154,14 +154,15 @@ A value can fail to carry over too. Examples are `conservativeCollapse: false` a
 
 ### What shrinks CSS
 
-Four steps shrink the CSS of a production build.
+A production build runs these steps.
 
-| Step                                            | What it shrinks | How to get it                                                                                                                                                      |
-| ----------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`cssnano`](https://cssnano.github.io/cssnano/) | CSS files       | A theme such as the base theme lists it in `build.postcss`. Your `postcss.config.mjs` exports the result of `createPostcssConfig` from `./postcss` in this package |
-| Vite                                            | CSS files       | On by default. Vite 8 uses `lightningcss` for it                                                                                                                   |
-| `purgeCSS`                                      | CSS files       | Turn the option on. It drops rules the site does not use                                                                                                           |
-| `criticalCSS`                                   | `<style>` tags  | Turn the option on. It also drops rules the page does not use                                                                                                      |
+| Step                                            | What it shrinks                                                                         | How to get it                                                                                                                                                      |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`cssnano`](https://cssnano.github.io/cssnano/) | CSS files and `<style>` tags. Also `style` attributes that use `url()` or `image-set()` | A theme such as the base theme lists it in `build.postcss`. Your `postcss.config.mjs` exports the result of `createPostcssConfig` from `./postcss` in this package |
+| Vite                                            | CSS files and `<style>` tags                                                            | On by default. Vite 8 uses `lightningcss` for it                                                                                                                   |
+| `purgeCSS`                                      | CSS files                                                                               | Turn the option on. It drops rules the site does not use                                                                                                           |
+| `criticalCSS`                                   | `<style>` tags                                                                          | Turn the option on. It also drops rules the page does not use                                                                                                      |
+| `minifyHTML`                                    | Spaces at the ends of `style` attributes                                                | Turn the option on. It keeps the CSS inside as written                                                                                                             |
 
 ### How `optimizations` merges with `theme.json#build`
 
