@@ -1,6 +1,6 @@
 {
   "name": "@eleventy-plugin-themer/theme-base",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "A minimal convention-based Eleventy theme with self-describing metadata and extensible features",
   "type": "module",
   "main": "lib/index.mjs",
@@ -52,7 +52,7 @@
   },
   "homepage": "https://github.com/artislismanis/eleventy-plugin-themer/tree/main/packages/themes/base#readme",
   "dependencies": {
-    "@eleventy-plugin-themer/core": "^0.5.1",
+    "@eleventy-plugin-themer/core": "^0.7.0",
     "luxon": "^3.7.0",
     "markdown-it": "^15.2.1",
     "markdown-it-anchor": "^10.1.0",

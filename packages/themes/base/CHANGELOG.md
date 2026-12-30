@@ -1,5 +1,13 @@
 # @eleventy-plugin-themer/theme-base
 
+## 0.7.0
+
+### Patch Changes
+
+- [#149](https://github.com/artislismanis/eleventy-plugin-themer/pull/149) [`568ae45`](https://github.com/artislismanis/eleventy-plugin-themer/commit/568ae4578670ba06ab1d2f2e82d954da15acfb97) Thanks [@artislismanis](https://github.com/artislismanis)! - Fix the README examples. The theme quick start builds a styled site with highlighted code.
+- Updated dependencies [[`568ae45`](https://github.com/artislismanis/eleventy-plugin-themer/commit/568ae4578670ba06ab1d2f2e82d954da15acfb97)]:
+  - @eleventy-plugin-themer/core@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes
