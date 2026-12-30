@@ -51,9 +51,9 @@
     "beasties": "^0.5.4",
     "glob": "^15.0.3",
     "purgecss": "^9.1.0",
-    "@swc/html": "^1.16.32",
+    "htmlnano": "4.0.0",
     "node-html-parser": "^9.0.4",
-    "parse5": "^8.1.1"
+    "terser": "^5.51.4"
   },
   "peerDependencies": {
     "vite": "^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0",

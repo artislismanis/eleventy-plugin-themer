@@ -12,7 +12,8 @@ import vm from 'vm';
 
 import { describe, it, expect, beforeAll } from 'vitest';
 
-import { fixtureSite } from '../helpers/buildFixture.mjs';
+import { readPage } from '../../packages/build/vite/__tests__/helpers/read-page.mjs';
+import { fixtureSite, unminifiedSite } from '../helpers/buildFixture.mjs';
 import { walkHtml, readFile, parsePage, listDir } from '../helpers/html.mjs';
 
 const site = fixtureSite('full-optims');
@@ -32,20 +33,33 @@ describe('minifyHTML', () => {
     expect(failures).toEqual([]);
   });
 
-  it('minifies the inline CSS and JavaScript of every page', () => {
+  it('minifies the inline JavaScript of every page', () => {
     const failures = walkHtml(site).filter((p) =>
       parsePage(p)
-        .querySelectorAll('style, script:not([src])')
+        .querySelectorAll('script:not([src])')
         .some((el) => /\n|\/\*/.test(el.innerHTML.trim())),
     );
     expect(failures).toEqual([]);
   });
 
+  it('keeps the elements, visible text and inline CSS of every page', () => {
+    const pages = walkHtml(site).map((p) => path.relative(site, p));
+    expect(pages.length).toBeGreaterThan(3);
+    const stylesOf = (html) => html.match(/(?<=<style[^>]*>)[^]*?(?=<\/style>)/g);
+    for (const name of pages) {
+      const [before, after] = [unminifiedSite, site].map((dir) => readFile(path.join(dir, name)));
+      const { elements, text } = readPage(before);
+      expect(after.length, name).toBeLessThan(before.length);
+      expect(readPage(after), name).toMatchObject({ elements, text });
+      expect(stylesOf(after), name).toEqual(stylesOf(before));
+    }
+  });
+
   it('keeps text, entities, pre, textarea and inline scripts reading as written', () => {
     const file = path.join(site, 'minify-cases', 'index.html');
     const html = readFile(file);
-    expect(html).toContain('<p id=entities>&amp;amp; &amp;copy; a\u00a0\u00a0b</p>');
-    expect(html).toContain('<b>one</b> <i>two</i> <span>three </span>');
+    expect(html).toMatch(/<p id=entities>&amp;amp; &amp;copy; a(\u00a0|&nbsp;){2}b<\/p>/);
+    expect(html).toContain('<b>one</b> <i>two</i> <span> three </span>');
     expect(html).toContain('<pre>\n\n  first line is blank</pre>');
     expect(html).toMatch(/<textarea [^>]*>\n\nsecond line<\/textarea>/);
 

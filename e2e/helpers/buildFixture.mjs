@@ -30,6 +30,9 @@ export function fixtureSite(name) {
   return path.join(fixturesDir, name, '_site');
 }
 
+/** `full-optims` as it is before `minifyHTML`. Git ignores `dist/`. */
+export const unminifiedSite = path.join(fixturesDir, 'full-optims', 'dist');
+
 /**
  * Link the fixture and clear prior build artifacts. The vite adapter sets
  * `emptyOutDir:false`, so stale `_site`/`.11ty-vite` would otherwise produce

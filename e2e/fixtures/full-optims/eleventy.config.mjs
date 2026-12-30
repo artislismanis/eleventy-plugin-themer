@@ -12,7 +12,7 @@ export default async function (eleventyConfig) {
       // Site safelist merges on top of the theme's theme.json safelist.
       purgeCSS: { safelist: { standard: [/^e2e-keep-/] } },
       criticalCSS: true,
-      minifyHTML: true,
+      minifyHTML: !process.env.E2E_SKIP_MINIFY,
       validateLinks: true,
       preserveNonHtml: { extensions: ['xml', 'txt', 'xsl'] },
     },

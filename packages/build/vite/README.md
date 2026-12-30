@@ -81,66 +81,56 @@ Eleventy plugin that wraps `@11ty/eleventy-plugin-vite` with theme-aware configu
 
 ### `minifyHTML` options
 
-`true` uses the defaults. An object changes them, with these names from [`@swc/html`](https://github.com/swc-project/swc/tree/main/packages/html):
+`true` uses the `safe` preset of [`htmlnano`](https://htmlnano.netlify.app/modules) and keeps optional tags such as `</p>`. An object changes these options:
 
-| Option                              | Default   | Notes                                                                                |
-| ----------------------------------- | --------- | ------------------------------------------------------------------------------------ |
-| `collapseWhitespaces`               | `'smart'` | Or `'none'`, `'conservative'`, `'advanced-conservative'`, `'all'`, `'only-metadata'` |
-| `minifyJs`                          | `true`    | Inline scripts. Takes an object of settings too                                      |
-| `minifyCss`                         | `true`    | Inline styles. Takes an object too                                                   |
-| `minifyJson`                        | `false`   | `true` sorts the keys of JSON data                                                   |
-| `removeComments`                    | `true`    |                                                                                      |
-| `preserveComments`                  |           | Comments to keep, as regular expressions in strings                                  |
-| `minifyConditionalComments`         | `false`   | `true` minifies the HTML inside `<!--[if IE]>`                                       |
-| `removeEmptyAttributes`             | `true`    |                                                                                      |
-| `removeRedundantAttributes`         | `'smart'` | Or `'none'`, `'all'`                                                                 |
-| `collapseBooleanAttributes`         | `true`    |                                                                                      |
-| `normalizeAttributes`               | `true`    |                                                                                      |
-| `sortAttributes`                    | `false`   |                                                                                      |
-| `sortSpaceSeparatedAttributeValues` | `true`    | Sorts `class` and the like                                                           |
-| `tagOmission`                       | `false`   | `true` drops optional tags                                                           |
-| `quotes`                            | `false`   | `true` quotes each attribute value                                                   |
-| `forceSetHtml5Doctype`              | `false`   |                                                                                      |
-| `scriptingEnabled`                  | `true`    | Keeps what is inside `<noscript>` as written                                         |
-| `minifyAdditionalScriptsContent`    |           | Pairs of a script type and a minifier                                                |
-| `minifyAdditionalAttributes`        |           | Pairs of an attribute name and a minifier                                            |
+| Option                        | Default          | Notes                                                                      |
+| ----------------------------- | ---------------- | -------------------------------------------------------------------------- |
+| `collapseWhitespace`          | `'conservative'` | One space in text, and none in the `<head>`. `'all'` drops more            |
+| `removeComments`              | `'safe'`         | Keeps conditional comments and `<!--! ... -->`. `'all'` keeps none         |
+| `minifyJs`                    | `{}`             | Inline scripts and event handlers. Takes an object of `terser` settings    |
+| `minifyJson`                  | `true`           | JSON in scripts                                                            |
+| `minifyHtmlTemplate`          | `true`           | `<template>` and scripts such as `text/x-template`                         |
+| `minifyAttributes`            | on               | Spaces in the `content` of a `<meta>` and the like                         |
+| `minifyCharacterReferences`   | `true`           | Shorter entities                                                           |
+| `normalizeAttributeValues`    | `true`           | Lower case for values such as `method="POST"`                              |
+| `collapseAttributeWhitespace` | `true`           |                                                                            |
+| `collapseBooleanAttributes`   | on               |                                                                            |
+| `deduplicateAttributeValues`  | `true`           | Drops a class listed twice                                                 |
+| `removeEmptyAttributes`       | `true`           |                                                                            |
+| `removeAttributeQuotes`       | `true`           |                                                                            |
+| `removeRedundantAttributes`   | `false`          | `true` drops attributes that repeat the default, such as `type` on scripts |
+| `sortAttributes`              | `false`          | `true` sorts by name                                                       |
+| `sortAttributesWithLists`     | `'alphabetical'` | Sorts `class` and the like                                                 |
+| `normalizeDoctype`            | `'html5'`        | `true` shortens older doctypes too                                         |
+| `removeOptionalTags`          | `false`          | `true` drops tags such as `<body>` and `</p>`                              |
 
-A minifier in those pairs is `'html'`, `'css'`, `'json'`, `'js-script'` or `'js-module'`.
+Inline CSS and SVG stay as written.
 
-Four `html-minifier-terser` names work as before: `removeComments`, `removeEmptyAttributes`, `collapseBooleanAttributes` and `sortAttributes`. So do these:
+#### Names from `html-minifier-terser`
 
-| Old name                          | Same as                               |
-| --------------------------------- | ------------------------------------- |
-| `collapseWhitespace: false`       | `collapseWhitespaces: 'none'`         |
-| `conservativeCollapse: true`      | `collapseWhitespaces: 'conservative'` |
-| `minifyJS`                        | `minifyJs`                            |
-| `minifyCSS`                       | `minifyCss`                           |
-| `removeOptionalTags`              | `tagOmission`                         |
-| `removeRedundantAttributes: true` | `removeRedundantAttributes: 'smart'`  |
-| `removeAttributeQuotes: false`    | `quotes: true`                        |
-| `sortClassName`                   | `sortSpaceSeparatedAttributeValues`   |
-| `useShortDoctype`                 | `forceSetHtml5Doctype`                |
-| `processConditionalComments`      | `minifyConditionalComments`           |
-| `ignoreCustomComments`            | `preserveComments`                    |
+These old names work. Where you set the old and the new name, the new one counts.
 
-Where you set both names, the new one counts. A name in neither table gives a warning and does nothing.
+| Old name                     | Same as                   |
+| ---------------------------- | ------------------------- |
+| `minifyJS`                   | `minifyJs`                |
+| `sortClassName`              | `sortAttributesWithLists` |
+| `useShortDoctype`            | `normalizeDoctype`        |
+| `conservativeCollapse: true` | The default               |
+| `minifyCSS: false`           | The default               |
 
-You also get a warning for a value that can't carry over, and the default applies. A function or an object of terser settings gets this warning. So does a regular expression with a flag or a lookahead in `ignoreCustomComments`.
+A name from the first table works as before too, such as `removeComments: false`.
 
-A page cut off inside a tag, comment, script or style fails the build. With `criticalCSS` on, that step can mend the page first. Other faults in the HTML give a warning, but a missing doctype gives none.
+These old names do nothing, and the build warns that each one is not supported: `caseSensitive`, `collapseInlineTagWhitespace`, `continueOnParseError`, `customAttrAssign`, `customAttrCollapse`, `customAttrSurround`, `customEventAttributes`, `decodeEntities`, `html5`, `ignoreCustomComments`, `ignoreCustomFragments`, `includeAutoGeneratedTags`, `keepClosingSlash`, `maxLineLength`, `minifyCSS`, `minifyURLs`, `noNewlinesBeforeTagClose`, `preserveLineBreaks`, `preventAttributesEscaping`, `processConditionalComments`, `processScripts`, `quoteCharacter`, `removeEmptyElements`, `removeScriptTypeAttributes`, `removeStyleLinkTypeAttributes`, `removeTagWhitespace` and `trimCustomFragments`.
 
-A part of a page gains no `<html>`, `<head>` or `<body>`. Some pages get gentler settings, to keep them reading as written:
+Any other unknown name gives the same warning.
 
-- `<dialog>`, `<font>`, `<ruby>` or `<slot>` turns `collapseWhitespaces: 'smart'` into `'conservative'`.
-- A `<style>` inside `<svg>` or `<math>` keeps the inline CSS of the page as written.
-- A `<script>` in either one keeps the inline JavaScript as written. So does `javascript:` in any attribute.
+A value can fail to carry over too. Examples are `conservativeCollapse: false` and a function for `minifyJS`. The build then warns about the value and uses the default.
 
-Two kinds of page stay as written. Each gets a warning with its path:
+#### Some pages stay as written or fail the build
 
-- A page where minifying would change its elements or text, or add an attribute. Spaces and inline code don't count.
-- A page with `<!-- htmlmin:ignore -->`. The minifier can't skip part of a page.
-
-`collapseWhitespaces: 'smart'` drops the space between block tags. Where your CSS makes those inline, set it to `'conservative'`.
+- A page with `<!-- htmlmin:ignore -->` stays as written, with a warning. The minifier can't skip part of a page.
+- A page cut off inside a tag, comment, script or style fails the build. Its file stays as it was. With `criticalCSS` on, that step can mend the page first.
+- A page with a `<script>` inside `<svg>` or `<math>` keeps all its JavaScript as written. Minifying there can turn text into a live tag.
 
 ### How `optimizations` merges with `theme.json#build`
 
